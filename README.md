@@ -34,7 +34,7 @@ results/              # curves, confusion matrix, graph, sample reports
 docs/                 # diagrams from the assignment
 notebooks/            # train_colab.ipynb: the same training on a free Colab GPU
 tests/                # pytest unit tests (run in CI)
-.github/workflows/    # CI: ruff lint, pytest, gitleaks secret scan
+.github/workflows/    # CI: ruff lint, unit tests, end-to-end agent, gitleaks secret scan
 ```
 
 ## Setup
@@ -50,8 +50,12 @@ cp .env.example .env   # add your LangSmith API key
 ```bash
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check .   # lint and formatting
-pytest                                  # unit tests
+pytest -m "not e2e"                     # fast unit tests
+pytest -m e2e                           # end-to-end agent (downloads all-MiniLM-L6-v2 once)
 ```
+
+Tests never read `.env` and always run with LangSmith tracing off
+(`tests/conftest.py`), so a local `.env` cannot change their results.
 
 CI (GitHub Actions) runs four jobs on every pull request and on `main`:
 
@@ -456,8 +460,8 @@ route*), like a "choose your own adventure" book.
 | --- | --- |
 | `classify_image` | Runs the classifier: predicted animal, confidence, top 3 guesses. A photo that cannot be read is caught and noted as an error. |
 | `check_prediction` | Confident if confidence >= `CONFIDENCE_THRESHOLD` (0.84), otherwise uncertain. |
-| `retrieve_information` | Searches ChromaDB for the predicted animal only, top-k 5. On the second try (the fallback) it asks one short question per report topic instead. |
-| `check_evidence` | Keeps passages that are about the predicted animal and close enough (cosine distance <= 0.6). Enough evidence = at least 2 such passages. |
+| `retrieve_information` | Searches ChromaDB for the predicted animal only, top-k 5. On the second try (the fallback) it asks one short question per report topic over all cards (top 3 each, no label filter). |
+| `check_evidence` | Keeps passages that are about the predicted animal and close enough (cosine distance <= 0.6), adding them to those kept from the first try. Enough evidence = at least 2 such passages. |
 | `generate_report` | Writes a Markdown report from a template: success, uncertain, no evidence or error. |
 | `finish` | Stamps the final status and returns the state. |
 
@@ -472,6 +476,18 @@ route*), like a "choose your own adventure" book.
    in a different way (the controlled fallback). Still not enough: write a
    "not enough evidence" report with no facts instead of guessing.
 
+What the fallback can and cannot do: it asks smaller questions and drops the
+label filter, so it can find cards that one long question ranked too far away
+or whose label metadata does not match exactly. `check_evidence` still keeps
+only cards about the predicted animal, so another animal's facts never reach
+the report. It cannot create facts: if the knowledge base has no cards for the
+animal (or ChromaDB is missing), the fallback also finds nothing and the run
+ends with the no-evidence report. With the provided 60 cards every animal
+passes on the first try (distances 0.24 to 0.48); the 0.6 limit sits between
+those and a cat question against dog cards (0.57 and up) or an off-topic
+question (0.89 and up), measured with the Phase 5 class-name queries, not with
+any test image.
+
 **It cannot loop forever.** The only loop is "search again", and it is allowed
 `MAX_RETRIEVAL_ATTEMPTS = 2` times in total. LangGraph is also run with
 `recursion_limit = 12`; the longest real path is 8 steps (start to finish
@@ -479,7 +495,8 @@ through the retry), and a test checks that the cap really stops a run.
 
 **Shared state** (`agent.AgentState`): `image_path`, `predicted_class`,
 `confidence`, `top_candidates`, `prediction_check`, `retrieved_docs`,
-`retrieval_attempts`, `evidence_ok`, `evidence_reason`, `report`, `status`
+`retrieval_attempts`, `evidence_docs` (the fitting passages the report uses),
+`evidence_ok`, `evidence_reason`, `report`, `status`
 (`success` / `uncertain` / `no_evidence` / `error`), `errors` and `steps` (the
 path taken, node by node). `errors` and `steps` are added to by every node
 instead of overwritten.
@@ -503,8 +520,9 @@ LangSmith traces.
 one arrow per pair of boxes, so arrows that share a target list every decision
 on them (e.g. "uncertain / error"). The committed PNG was drawn from the same
 `.mmd` with the Mermaid JavaScript library in a local browser, because
-mermaid.ink was blocked on the build machine; a test checks that the committed
-`.mmd` matches the graph.
+mermaid.ink was blocked on the build machine. A test checks that the committed
+`.mmd` matches the graph; the PNG is only checked to be a PNG, so re-run
+`--export` after changing the graph.
 
 ### Confidence threshold
 
@@ -516,7 +534,12 @@ every guess in `results/val_predictions.csv` and, for every line from 0.30 to
 0.99, counts the mistakes it would catch and the right answers it would flag.
 Rule: the highest Youden's J (share of mistakes caught minus share of right
 answers flagged) among lines that flag at most 5% of photos, so the agent stays
-useful. Results: `results/threshold_val.json`, `results/threshold_val.png`.
+useful. Why 5%: the classifier is right about 97% of the time, so flagging
+much more than its error rate (3.4% on validation) would mostly flag right
+answers; 5% leaves room to catch most mistakes while about 19 of 20 photos
+still get a full report. Results: `results/threshold_val.json`,
+`results/threshold_val.png`, and a `calibrate_threshold` line in
+`results/experiments.jsonl`.
 
 | Threshold | Photos flagged | Mistakes caught (of 120) | Right answers flagged | Accuracy when confident |
 | --- | --- | --- | --- | --- |
@@ -544,13 +567,15 @@ so every report says that a confident answer can still be wrong.
 every route can be forced: the full success path and the exact node order, the
 uncertain path that never calls the search, the missing-evidence path that
 retries once with one query per topic and then gives up, a fallback that
-rescues the report, an unreadable photo, a crashing search, the threshold
+rescues the report, passages from both tries adding up, the fallback never
+letting another animal's card into the report, an unreadable photo, a crashing search, the threshold
 boundary (0.8399 is uncertain, 0.84 is confident), passages about another
 animal or too far away not counting as evidence, both route functions on
 their own, the step cap, the exported Mermaid file and `main.py` (printing,
 `--save`, `--json`, exit code). It also checks the threshold maths on a
 hand-worked example, that `config.CONFIDENCE_THRESHOLD` is the one saved from
-validation, and that the threshold script never opens the test split.
+validation, and, by running the threshold script on a fake split that records
+every row it reads, that it reads only validation rows.
 
 `tests/test_e2e_agent.py` (CI job "End-to-end agent") runs the real pipeline
 with a dummy ResNet18 checkpoint whose last layer is set by hand, so its

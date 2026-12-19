@@ -69,7 +69,7 @@ def test_confident_photo_gets_a_report_with_real_knowledge_base_facts(kb, photo,
     state = agent.run_agent(photo, make_app(ckpt, kb))
     assert state["status"] == agent.SUCCESS
     assert state["predicted_class"] == "Elephant" and state["confidence"] > 0.99
-    ids = [d["record_id"] for d in state["retrieved_docs"]]
+    ids = [d["record_id"] for d in state["evidence_docs"]]
     assert len(ids) == 5 and all(i.startswith("KB-06-") for i in ids)
     assert all(i in state["report"] for i in ids)
 

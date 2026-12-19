@@ -107,10 +107,10 @@ def test_missing_evidence_retries_once_then_reports_no_evidence():
     assert state["status"] == agent.NO_EVIDENCE
     assert state["retrieval_attempts"] == agent.MAX_RETRIEVAL_ATTEMPTS == 2
     assert "not enough evidence" in state["report"].lower() and "KB-" not in state["report"]
-    # fallback = one short query per report topic, still only this animal's cards
+    # fallback = one short query per report topic, over all cards (no label filter)
     fallback = search.calls[1:]
     assert len(fallback) == len(agent_topics())
-    assert all(label == "Elephant" and k == 1 for _, k, label in fallback)
+    assert all(q.startswith("Elephant:") and label is None for q, _, label in fallback)
 
 
 def test_fallback_search_can_rescue_the_report():
@@ -118,7 +118,22 @@ def test_fallback_search_can_rescue_the_report():
     state = run(stub_classifier(), search)
     assert state["status"] == agent.SUCCESS
     assert state["retrieval_attempts"] == 2
-    assert [d["record_id"] for d in state["retrieved_docs"]] == ["KB-06-01", "KB-06-02"]
+    assert [d["record_id"] for d in state["evidence_docs"]] == ["KB-06-01", "KB-06-02"]
+
+
+def test_fallback_keeps_good_passages_from_the_first_try():
+    # one fitting card on each try: together they are enough
+    search = StubSearch([doc("KB-06-01")], later=[doc("KB-06-01"), doc("KB-06-02")])
+    state = run(stub_classifier(), search)
+    assert state["status"] == agent.SUCCESS
+    assert [d["record_id"] for d in state["evidence_docs"]] == ["KB-06-01", "KB-06-02"]
+
+
+def test_fallback_never_lets_another_animal_into_the_report():
+    search = StubSearch([], later=[doc("KB-05-01", label="Dog"), doc("KB-05-02", label="Dog")])
+    state = run(stub_classifier("Elephant", 0.97), search)
+    assert state["status"] == agent.NO_EVIDENCE
+    assert "KB-05" not in state["report"]
 
 
 def test_unreadable_image_gives_an_error_report_without_searching():
@@ -163,7 +178,7 @@ def test_far_away_or_wrong_animal_passages_do_not_count_as_evidence():
     ]
     state = run(stub_classifier(), StubSearch(docs))
     assert state["status"] == agent.NO_EVIDENCE  # only one fitting passage, two needed
-    assert "1 of 3" in state["evidence_reason"]
+    assert "1 fitting passages" in state["evidence_reason"]
 
 
 @pytest.mark.parametrize(
@@ -301,9 +316,50 @@ def test_config_threshold_is_the_one_picked_on_validation():
     assert ct.summarise(ct.load_predictions())["chosen"] == saved["chosen"]
 
 
-def test_threshold_script_never_opens_the_test_split():
-    source = (config.ROOT_DIR / "src" / "calibrate_threshold.py").read_text()
-    assert "allow_test" not in source and '"test"' not in source
+def test_threshold_script_reads_only_validation_rows(monkeypatch):
+    """Run predict_validation on a fake split and record which rows it touches."""
+    import types
+
+    import pandas as pd
+
+    import data
+    import evaluate
+    import model as model_lib
+    import train
+
+    names = ["train"] * 7 + ["val"] * 2 + ["test"] * 1
+    split = pd.DataFrame(
+        {
+            "index": range(20),
+            "label": [CLASSES[i % 10] for i in range(20)],
+            "split": [names[i % 10] for i in range(20)],
+        }
+    )
+    touched = {}
+
+    class RecordingSubset:
+        def __init__(self, hf_dataset, rows, labels, transform):
+            touched["rows"] = list(rows)
+            self.rows = list(rows)
+
+        def __len__(self):
+            return len(self.rows)
+
+    def fake_predict_loader(model, loader):
+        n = len(loader.dataset)
+        return {"y_true": [0] * n, "y_pred": [0] * n, "confidences": [0.9] * n}
+
+    monkeypatch.setattr(data, "load_split", lambda *a, **k: split)
+    monkeypatch.setattr(data, "load_dataset_split", lambda: None)
+    monkeypatch.setattr(train, "AnimalsSubset", RecordingSubset)
+    monkeypatch.setattr(evaluate, "predict_loader", fake_predict_loader)
+    monkeypatch.setattr(
+        model_lib, "load_checkpoint", lambda p: (types.SimpleNamespace(), {"image_size": 224})
+    )
+    monkeypatch.setattr(ct, "set_seed", lambda seed: None)
+    rows = ct.predict_validation()
+    val_rows = set(split.loc[split["split"] == "val", "index"])
+    assert set(touched["rows"]) == val_rows == {r["index"] for r in rows}
 
 
 def agent_topics():

@@ -39,8 +39,12 @@ from typing import Annotated, TypedDict
 from config import CONFIDENCE_THRESHOLD, RESULTS_DIR, TOP_K
 
 MAX_RETRIEVAL_ATTEMPTS = 2  # the first search plus one fallback search
+FALLBACK_K_PER_TOPIC = 3  # cards per topic question in the fallback search
 MIN_EVIDENCE_DOCS = 2  # at least two fitting cards before we write facts
-MAX_EVIDENCE_DISTANCE = 0.6  # cosine distance; real KB matches are 0.24-0.48
+# Cosine distance. On the real KB the filtered class-name queries (Phase 5,
+# no images involved) match their cards at 0.24-0.48, a cat question against
+# dog cards at 0.57+ and an off-topic question at 0.89+.
+MAX_EVIDENCE_DISTANCE = 0.6
 RECURSION_LIMIT = 12  # LangGraph's step cap; the longest path takes 8
 GRAPH_MMD_PATH = RESULTS_DIR / "langgraph_workflow.mmd"
 GRAPH_PNG_PATH = RESULTS_DIR / "langgraph_workflow.png"
@@ -57,7 +61,8 @@ class AgentState(TypedDict, total=False):
     confidence: float | None
     top_candidates: list  # [(label, probability), ...] best first, top 3
     prediction_check: str  # "confident", "uncertain" or "error"
-    retrieved_docs: list  # passages from retrieve.search (dicts)
+    retrieved_docs: list  # passages from the latest search (dicts)
+    evidence_docs: list  # fitting passages from all searches so far, used by the report
     retrieval_attempts: int
     evidence_ok: bool
     evidence_reason: str
@@ -138,10 +143,17 @@ def build_graph(
         try:
             if attempt == 1:  # one question covering every report topic
                 docs = search_fn(build_query(label), top_k, label)
-            else:  # fallback: one short question per topic, best card each
+            else:
+                # Fallback: one short question per report topic, over ALL cards
+                # (no label filter), so a card whose label metadata does not
+                # match exactly can still be found. check_evidence still keeps
+                # only cards about the predicted animal, so no other animal's
+                # facts can get into the report. It cannot invent cards: if the
+                # knowledge base has none for this animal, the run ends with a
+                # no-evidence report.
                 docs, seen = [], set()
                 for topic in QUERY_TOPICS:
-                    for doc in search_fn(f"{label}: {topic}", 1, label):
+                    for doc in search_fn(f"{label}: {topic}", FALLBACK_K_PER_TOPIC, None):
                         if doc["record_id"] not in seen:
                             seen.add(doc["record_id"])
                             docs.append(doc)
@@ -162,19 +174,21 @@ def build_graph(
     def check_evidence(state: AgentState) -> dict:
         label = state["predicted_class"]
         docs = state.get("retrieved_docs", [])
-        fitting = [
-            d
-            for d in docs
-            if d.get("animal_label") == label and d.get("distance", 2.0) <= MAX_EVIDENCE_DISTANCE
-        ]
+        # keep fitting passages from earlier attempts too (no duplicates)
+        fitting = {d["record_id"]: d for d in state.get("evidence_docs", [])}
+        for d in docs:
+            if d.get("animal_label") == label and d.get("distance", 2.0) <= MAX_EVIDENCE_DISTANCE:
+                fitting.setdefault(d["record_id"], d)
+        fitting = sorted(fitting.values(), key=lambda d: d["distance"])
         ok = len(fitting) >= MIN_EVIDENCE_DOCS
         reason = (
-            f"{len(fitting)} of {len(docs)} retrieved passages are about {label} "
+            f"{len(fitting)} fitting passages about {label} so far "
+            f"({len(docs)} retrieved this time) "
             f"with distance <= {MAX_EVIDENCE_DISTANCE} (need {MIN_EVIDENCE_DOCS}), "
             f"attempt {state.get('retrieval_attempts', 0)} of {MAX_RETRIEVAL_ATTEMPTS}"
         )
         return {
-            "retrieved_docs": fitting,
+            "evidence_docs": fitting,
             "evidence_ok": ok,
             "evidence_reason": reason,
             "steps": ["check_evidence"],
@@ -304,13 +318,13 @@ def render_report(state: AgentState, status: str, threshold: float) -> str:
     else:
         lines += ["## Facts from the knowledge base", ""]
         lines += [
-            f"- **{d['topic']}** [{d['record_id']}]: {d['text']}" for d in state["retrieved_docs"]
+            f"- **{d['topic']}** [{d['record_id']}]: {d['text']}" for d in state["evidence_docs"]
         ]
         lines += ["", "## Evidence", ""]
         lines += [
             f"- {d['record_id']} ({d['topic']}), distance {d['distance']:.3f}; "
             f"sources: {'; '.join(d.get('sources', [])) or 'none listed'}"
-            for d in state["retrieved_docs"]
+            for d in state["evidence_docs"]
         ]
     lines += [
         "",
