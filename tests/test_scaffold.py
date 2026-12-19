@@ -13,6 +13,7 @@ MODULES = [
     "build_vector_db",
     "retrieve",
     "eval_retrieval",
+    "calibrate_threshold",
     "agent",
     "main",
 ]
