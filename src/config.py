@@ -12,6 +12,7 @@ import random
 from pathlib import Path
 
 import numpy as np
+from dotenv import load_dotenv
 
 # --- Reproducibility --------------------------------------------------------
 
@@ -20,6 +21,7 @@ SEED = 42  # required by the assignment for every random number generator
 # --- Paths ------------------------------------------------------------------
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT_DIR / ".env")  # optional local overrides; never committed
 
 
 def _path(env_name: str, default: str) -> Path:
@@ -80,22 +82,23 @@ CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.6"))
 def set_seed(seed: int = SEED, deterministic: bool = True) -> None:
     """Seed Python, NumPy and PyTorch (CPU and CUDA) in one call.
 
-    With ``deterministic=True`` cuDNN is also told to pick repeatable
-    algorithms. Same seed does not promise identical results on different
+    With ``deterministic=True`` PyTorch is also told to prefer repeatable
+    algorithms (cuDNN, cuBLAS). Call this at the start of a script, before any
+    CUDA work. The same seed does not promise identical results on different
     hardware or library versions, which the README notes.
     """
-    os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)
+    if deterministic:
+        # cuBLAS reads this when CUDA starts, so it must be set first.
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
     import torch  # imported here so light scripts and tests stay fast
 
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-    if deterministic:
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
+    torch.manual_seed(seed)  # also seeds every CUDA device
+    torch.backends.cudnn.deterministic = deterministic
+    torch.backends.cudnn.benchmark = not deterministic
+    torch.use_deterministic_algorithms(deterministic, warn_only=True)
 
 
 def seed_worker(worker_id: int) -> None:

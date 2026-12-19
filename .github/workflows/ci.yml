@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
@@ -30,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LANGSMITH_TRACING: "false"  # never send traces from CI
+      LANGCHAIN_TRACING_V2: "false"  # older name of the same switch
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,7 +43,7 @@ jobs:
             requirements.txt
             requirements-dev.txt
       - name: Install CPU-only PyTorch (no GPU in CI)
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+        run: pip install torch==2.14.1 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
       - name: Install project and test dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
       - run: pytest -m "not e2e"
@@ -48,6 +51,9 @@ jobs:
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read  # gitleaks reads the PR's commit list
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,3 +61,4 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false

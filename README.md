@@ -68,10 +68,10 @@ python src/main.py path/to/image.jpg
 ## Reproducibility
 
 All seeds are 42. `config.set_seed()` seeds Python, NumPy and PyTorch (CPU and
-CUDA) and turns on deterministic cuDNN; `config.seed_worker` and
+CUDA) and turns on deterministic algorithms (cuDNN, cuBLAS); `config.seed_worker` and
 `config.torch_generator()` make DataLoader workers and shuffling repeatable.
 The same seed does not guarantee identical results on different hardware or
-library versions.
+library versions. Package versions are pinned in `requirements.txt`.
 
 Planned classifier settings (in `src/config.py`):
 
