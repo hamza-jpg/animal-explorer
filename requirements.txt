@@ -1,0 +1,15 @@
+torch
+torchvision
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+datasets
+chromadb
+sentence-transformers
+langgraph
+langsmith
+python-dotenv
+# Optional UI
+# gradio

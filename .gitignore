@@ -1,0 +1,31 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data (downloaded from Hugging Face, reproducible via scripts)
+data/
+datasets/
+
+# Vector DB (rebuild with src/build_vector_db.py)
+chroma_db/
+chroma/
+*.sqlite3
+
+# Model checkpoints (see README for how to reproduce)
+models/*
+!models/.gitkeep
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
