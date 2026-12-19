@@ -9,11 +9,7 @@
 - Save training and validation loss curves to results/training_curves.png.
 """
 
-SEED = 42
-
-
-def set_seed(seed: int = SEED) -> None:
-    raise NotImplementedError
+from config import SEED, set_seed  # noqa: F401  (used once training is written)
 
 
 def make_splits():
