@@ -152,6 +152,7 @@ def test_dry_run_turns_tracing_off(monkeypatch, tmp_path):
     monkeypatch.setattr(rt, "knowledge_base_without", lambda label, d: object())
     monkeypatch.setattr(rt, "make_app", lambda collection=None: None)
     monkeypatch.setattr(rt, "SAMPLE_REPORTS_DIR", tmp_path)
+    monkeypatch.setattr(rt, "DATA_DIR", tmp_path / "data")  # missing, as on a fresh clone
 
     def fake_run(case, image, app):
         seen.append(os.environ["LANGSMITH_TRACING"])

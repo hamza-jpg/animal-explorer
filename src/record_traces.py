@@ -340,6 +340,7 @@ def main(argv=None) -> int:
         for case in CASES:
             collection = None
             if case.remove_label:
+                DATA_DIR.mkdir(parents=True, exist_ok=True)
                 temp_dirs.append(Path(tempfile.mkdtemp(prefix="kb_", dir=DATA_DIR)))
                 collection = knowledge_base_without(case.remove_label, temp_dirs[-1])
             image = images[case.name].relative_to(ROOT_DIR).as_posix()
