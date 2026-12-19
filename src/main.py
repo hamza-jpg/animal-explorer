@@ -5,8 +5,9 @@
     python src/main.py path/to/image.jpg --json     # the whole final state
 
 Needs models/best_model.pt and the chroma_db/ folder
-(``python src/build_vector_db.py``). LangSmith tracing (Phase 7) turns on when
-LANGSMITH_TRACING=true and a key are set in .env.
+(``python src/build_vector_db.py``). Every run is traced in LangSmith when
+LANGSMITH_TRACING=true and LANGSMITH_API_KEY are set in .env (never committed);
+``python src/record_traces.py`` records the three example traces.
 """
 
 from __future__ import annotations

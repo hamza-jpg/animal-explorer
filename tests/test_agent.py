@@ -49,7 +49,16 @@ class StubSearch:
         return list(self.first if len(self.calls) == 1 else self.later)
 
 
-GOOD_DOCS = [doc(f"KB-06-0{i}", distance=0.2 + 0.05 * i) for i in range(1, 6)]
+TOPICS = (
+    "Identification",
+    "Habitat and distribution",
+    "Diet and feeding",
+    "Behavior and communication",
+    "Life cycle and reproduction",
+    "Ecological role and interesting facts",
+)
+# five cards, one per topic except the last, so every report section has one
+GOOD_DOCS = [doc(f"KB-06-0{i}", distance=0.2 + 0.05 * i, topic=TOPICS[i - 1]) for i in range(1, 6)]
 
 
 def run(classify_fn, search_fn, threshold=0.84):

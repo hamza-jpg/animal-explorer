@@ -97,3 +97,21 @@ def test_animal_without_cards_gets_a_no_evidence_report(kb, photo, tmp_path):
     assert state["status"] == agent.NO_EVIDENCE
     assert state["retrieval_attempts"] == agent.MAX_RETRIEVAL_ATTEMPTS
     assert state["steps"].count("retrieve_information") == 2
+
+
+@pytest.mark.parametrize("animal", __import__("config").CLASSES)
+def test_every_animal_gets_a_passage_for_every_report_section(kb, animal):
+    """With the real 60 cards, the gap search fills what top-k 5 leaves out."""
+    import agent
+    import retrieve
+
+    app = agent.build_graph(
+        classify_fn=lambda p: {animal: 0.99},
+        search_fn=lambda q, k, label: retrieve.search(q, k, label, collection=kb),
+    )
+    state = agent.run_agent("photo.jpg", app)
+    assert state["status"] == agent.SUCCESS and state["retrieval_attempts"] == 1
+    assert "No retrieved passage covers" not in state["report"]
+    sections = {agent.section_for(d["topic"]) for d in state["evidence_docs"]}
+    assert sections == {name for name, _, _ in agent.REPORT_SECTIONS}
+    assert all(d["animal_label"] == animal for d in state["evidence_docs"])
