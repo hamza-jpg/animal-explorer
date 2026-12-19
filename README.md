@@ -4,8 +4,9 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 2 (data) done: Animals-10 is split 70/15/15 and the split is
-> saved in `results/split.csv`. Training is next.
+> Status: Phase 3 (classifier) done: ResNet18 is fine-tuned on the train split
+> and the best checkpoint is picked on validation macro F1. Evaluation on the
+> test split is next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -15,7 +16,8 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 src/
   config.py           # seed (42), paths and model settings shared by all scripts
   data.py             # Task 1: download Animals-10, stratified 70/15/15 split
-  train.py            # Task 2: fine-tuning
+  model.py            # ResNet18 + new 10-class head, image transforms, checkpoints
+  train.py            # Task 2: fine-tuning, best checkpoint by val macro F1
   evaluate.py         # Task 2: test metrics and confusion matrix
   classify.py         # inference: image -> (class, confidence)
   build_vector_db.py  # Task 3: build persistent ChromaDB from the KB
@@ -26,6 +28,7 @@ knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
 docs/                 # diagrams from the assignment
+notebooks/            # train_colab.ipynb: the same training on a free Colab GPU
 tests/                # pytest unit tests (run in CI)
 .github/workflows/    # CI: ruff lint, pytest, gitleaks secret scan
 ```
@@ -61,7 +64,8 @@ the 30-image evaluation are run locally.
 
 ```bash
 python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
-python src/train.py
+python src/train.py       # ~80 min on a 4-core CPU, ~15 min on a GPU
+python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
 python src/evaluate.py
 python src/build_vector_db.py
 python src/main.py path/to/image.jpg
@@ -104,26 +108,90 @@ Guards, all checked by `pytest` in CI:
   error unless `allow_test=True` is passed, which only `src/evaluate.py` will do,
   and a test fails if `src/train.py` ever mentions the test split.
 
-Planned classifier settings (in `src/config.py`):
+## Training (Task 2)
 
-| Setting | Value |
+**In plain words.** ResNet18 is a network that already learned to recognise
+1,000 everyday things from ImageNet photos. We keep what it learned (the
+"backbone"), swap its last layer (the "head") for a new one with 10 outputs,
+one per animal, and show it our training photos. After every batch it measures
+how wrong it was (cross-entropy loss) and nudges its weights a little. The new
+head learns fast (learning rate 1e-3); the backbone is only nudged gently
+(1e-4) so it does not forget what it already knows. After each pass over the
+training photos (an epoch) it takes a quiz on the validation photos. The epoch
+with the best quiz score (macro F1) is saved as `models/best_model.pt`. The
+test photos are never shown to it.
+
+| Setting | Value (`src/config.py`) |
 | --- | --- |
-| Model | ResNet18 (torchvision, ImageNet weights), new 10-class head |
-| Image size | 224 x 224 |
+| Model | ResNet18 (torchvision, ImageNet `IMAGENET1K_V1` weights), new 10-class head |
+| Image size | 224 x 224, ImageNet mean/std normalisation |
+| Augmentation (train only) | random resized crop (70-100%), horizontal flip, light colour jitter |
+| Validation preprocessing | resize to 256, centre crop 224 |
 | Optimizer | AdamW, lr 1e-3 (head) and 1e-4 (backbone), weight decay 1e-4 |
 | Loss | Cross-entropy |
 | Batch size | 32 |
 | Epochs | 8 |
 | Checkpoint selection | Best validation macro F1 (the test split is never used) |
 
-CI runs on Python 3.12. Hardware, Python and PyTorch versions used for the real
-training run will be recorded here after training.
+Each run writes:
+
+- `models/best_model.pt`: weights of the best epoch, with the class names,
+  image size, epoch and its validation macro F1 (not committed; about 45 MB);
+- `results/experiments.jsonl`: one JSON line per run with the settings, hardware
+  and library versions, train/val loss, val accuracy and val macro F1 for every
+  epoch, and the best epoch. Runs are appended, never overwritten;
+- `results/training_history.csv` and `results/training_curves.png`: the same
+  per-epoch numbers as a table and as loss / score curves.
+
+### How to run it
+
+- **Your own machine.** `python src/train.py`. It uses an NVIDIA GPU
+  (`cuda`) or an Apple GPU (`mps`) when there is one, otherwise the CPU (about
+  10 minutes per epoch on 4 cores). On Windows, run it from a terminal in the
+  repo folder after `pip install -r requirements.txt`; if DataLoader workers give
+  trouble, set `NUM_WORKERS=0` in `.env`.
+- **Free GPU on Google Colab.** Open `notebooks/train_colab.ipynb` in Colab
+  (File > Open notebook > GitHub, paste the repo URL), pick a T4 GPU and Run
+  all. The last cell downloads the checkpoint and result files.
+- **Quick check that everything works** (a minute on a CPU):
+  `python src/train.py --limit 200 --epochs 1`. Delete the line it adds to
+  `results/experiments.jsonl` afterwards, or keep it as a logged smoke run.
+
+### Inference
+
+```python
+from classify import predict
+predict("my_cat.jpg")   # -> ("Cat", 0.97): the class and its softmax probability
+```
+
+`classify.predict` loads `models/best_model.pt` once and reuses it. It applies
+the same resize/crop/normalise steps as validation. `classify.predict_proba`
+returns the probability of every class. The agent will use the confidence to
+flag uncertain predictions (`CONFIDENCE_THRESHOLD`, 0.6).
+
+### Tests (CI, no real training)
+
+`tests/test_train.py` uses random weights and a handful of tiny made-up images:
+the model has 10 outputs; AdamW gets the two learning rates and every weight
+exactly once; augmentation is random but validation preprocessing is repeatable;
+the data loaders read only train and validation rows (a fake dataset fails the
+test if a test row is touched); the training loop lowers the loss, keeps the
+epoch with the best validation macro F1 and saves it; scoring a pass changes no
+weights; the experiment log appends runs; `predict` returns a known class and
+a confidence between 0 and 1 that matches the top probability.
+
+### Results
+
+RESULTS_PLACEHOLDER
+
+CI runs on Python 3.12.
 
 ## Acknowledgements
 
 - Dataset: [Rapidata/Animals-10](https://huggingface.co/datasets/Rapidata/Animals-10)
 - Knowledge base: provided by the course (CSE 3123)
-- Pretrained model and embedding model: to be listed
+- Pretrained model: torchvision ResNet18 with ImageNet weights (`IMAGENET1K_V1`)
+- Embedding model: to be listed
 
 ## AI Usage
 
