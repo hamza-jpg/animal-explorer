@@ -4,9 +4,9 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 3 (classifier) done: ResNet18 is fine-tuned on the train split
-> and the best checkpoint (epoch 6, validation macro F1 0.961) is chosen on the
-> validation split. Evaluation on the test split is next.
+> Status: Phase 4 (evaluation) done: the best checkpoint (epoch 6) scores
+> 96.5% accuracy and 0.960 macro F1 on the locked test split, almost exactly
+> its validation scores. Knowledge base and retrieval are next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -66,7 +66,7 @@ the 30-image evaluation are run locally.
 python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
 python src/train.py       # ~80 min on a 4-core CPU, ~15-20 min on a Colab T4 GPU
 python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
-python src/evaluate.py
+python src/evaluate.py    # one-time test-split score, ~1 min on a CPU
 python src/build_vector_db.py
 python src/main.py path/to/image.jpg
 ```
@@ -221,13 +221,128 @@ epoch reaches 95% on validation. After that the training loss keeps falling
 but the validation loss stops improving and rises after epoch 6: the model
 starts memorising training photos instead of learning more about animals
 (overfitting). That is why the checkpoint is the best validation epoch (6), not
-the last one. These are validation numbers; the test-split scores come in
-Phase 4 (`src/evaluate.py`).
+the last one. These are validation numbers; the test-split scores are in
+[Evaluation](#evaluation-task-2) below.
 
 The checkpoint is not in git (45 MB). Re-create it with `python src/train.py`
 (or the Colab notebook); it is written to `models/best_model.pt`.
 
 CI runs on Python 3.12.
+
+## Evaluation (Task 2)
+
+**In plain words.** The test photos are the final exam. The model never saw
+them while learning (train) or while we picked its best day (validation). Now
+it looks at each of the 3,534 test photos once and guesses the animal.
+
+- **Accuracy**: right guesses out of all photos.
+- **Precision** for one animal, say Cat: of the photos it *called* Cat, how
+  many really were cats. ("When it says cat, can I believe it?")
+- **Recall** for Cat: of the photos that really *are* cats, how many it found.
+  ("Does it miss cats?")
+- **F1**: one number that is high only when precision and recall are both high.
+- **Macro**: the plain average over the 10 animals, so Elephant (155 test
+  photos) counts as much as Dog (722).
+- **Confusion matrix**: a 10 x 10 table. Each row is the true animal, each
+  column the guess. The diagonal is right answers; anything off it shows which
+  animals get mixed up.
+
+`python src/evaluate.py` loads `models/best_model.pt`, scores the test rows of
+`results/split.csv` in a fixed order with the validation preprocessing (no
+augmentation) and writes:
+
+- `results/test_metrics.json`: accuracy, macro and per-class precision /
+  recall / F1, test loss, the confusion matrix, the most common mix-ups and the
+  train / validation / test comparison below;
+- `results/test_per_class.csv`: the per-class table;
+- `results/confusion_matrix.png`: counts, and each row as a share of that animal;
+- `results/test_mistakes.csv`: every wrong guess (dataset row, true and
+  predicted animal, confidence), for the failure analysis in Phase 8;
+- one `evaluate_test` line appended to `results/experiments.jsonl`.
+
+**The test set is used once.** `evaluate.py` is the only file that unlocks the
+test split (`data.split_indices(..., allow_test=True)`; a test fails if any
+other file in `src/` does). If `results/test_metrics.json` already exists it
+refuses to run again unless `--force` is given, so the test set cannot quietly
+become a second validation set. `--force` is meant only for scoring a newly
+trained model. `--limit N` does a quick smoke run on N test images and writes
+`smoke_*` files instead.
+
+### Test results
+
+Run on 19 December 2026 on a 4-core CPU (42 seconds), checkpoint from epoch 6.
+
+| Metric | Test |
+| --- | --- |
+| Accuracy | **96.5%** (3,412 of 3,534 right, 122 wrong) |
+| Macro precision | 0.966 |
+| Macro recall | 0.954 |
+| Macro F1 | **0.960** |
+| Cross-entropy loss | 0.117 |
+
+| Animal | Precision | Recall | F1 | Test photos |
+| --- | --- | --- | --- | --- |
+| Butterfly | 0.987 | 0.934 | 0.960 | 241 |
+| Cat | 0.940 | 0.950 | 0.945 | 180 |
+| Chicken | 0.978 | 0.973 | 0.975 | 449 |
+| Cow | 0.918 | 0.948 | 0.933 | 270 |
+| Dog | 0.958 | 0.975 | 0.966 | 722 |
+| Elephant | 0.986 | 0.910 | 0.946 | 155 |
+| Horse | 0.967 | 0.979 | 0.973 | 390 |
+| Sheep | 0.969 | 0.908 | 0.937 | 206 |
+| Spider | 0.971 | 0.992 | 0.982 | 651 |
+| Squirrel | 0.985 | 0.974 | 0.980 | 270 |
+| **Macro average** | **0.966** | **0.954** | **0.960** | 3,534 |
+
+![Confusion matrix](results/confusion_matrix.png)
+
+**Where it goes wrong.** The biggest mix-ups are butterflies called spiders
+(12), sheep called cows (10), cows called horses (7), cats called dogs (6) and
+dogs called cows (6). These are animals that share a shape or a setting: thin legs and
+patterned wings on a flower, or four-legged farm animals on grass. Dog is the
+most common class, so the model leans towards "Dog" when unsure. Cow has the
+lowest precision (0.918): many things it calls a cow are really sheep or dogs.
+Sheep and Elephant have the lowest recall (about 0.91): it misses about 1 in 11
+of them. Spider and Squirrel are the easiest. On average the model is 97.5%
+confident, and some wrong answers are made with near-100% confidence, so a high
+confidence alone does not prove a guess is right.
+
+### Train vs validation vs test
+
+Same checkpoint (epoch 6), numbers from `results/training_history.csv` and
+`results/test_metrics.json`:
+
+| | Train | Validation | Test |
+| --- | --- | --- | --- |
+| Accuracy | 98.4% | 96.6% | 96.5% |
+| Macro F1 | not logged | 0.961 | 0.960 |
+| Loss | 0.048 | 0.111 | 0.117 |
+
+**Why they differ, simply.** The **training** score is the best because those
+are the photos the model studied, like a quiz from the homework you practised.
+(It is measured during the epoch with augmented photos and while the weights
+are still changing, so it is only a rough number.) **Validation** is a fair
+quiz on photos it never studied, but we *did* use it to pick epoch 6 out of 8,
+so it is very slightly flattering: we kept the best of 8 tries. **Test** is
+the real exam: photos it never studied *and* that played no part in any
+choice, so it is the honest estimate of how the model does on new photos. Test
+and validation are within 0.2 points of each other, which says the model was
+not tuned to the validation photos and that the 1.9-point gap from training is
+ordinary, mild overfitting, not a problem.
+
+### Tests (CI, no real data)
+
+`tests/test_evaluate.py` checks the metrics against a small example worked out
+by hand (accuracy, per-class and macro precision / recall / F1, confusion
+matrix), that an animal the model never predicts gets 0 instead of an error,
+the order of the top mix-ups, that the comparison reads the saved epoch and
+not the last one, that the plot is a real PNG, that smoke runs write separate
+files and that only `evaluate.py` unlocks the test split. With a random-weight
+model and a fake dataset that fails if any non-test row is read, it checks
+that the test loader reads every test row once and in order with no
+augmentation, that `evaluate()` writes every file and log line, that a second
+run is refused without `--force`, and that batch evaluation agrees with
+`classify.predict` for one image.
 
 ## Acknowledgements
 
