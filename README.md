@@ -4,7 +4,7 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 3 (classifier) done: ResNet18 is fine-tuned on the train split
+> Status: Phase 3 (classifier): ResNet18 is fine-tuned on the train split
 > and the best checkpoint is picked on validation macro F1. Evaluation on the
 > test split is next.
 
@@ -64,7 +64,7 @@ the 30-image evaluation are run locally.
 
 ```bash
 python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
-python src/train.py       # ~80 min on a 4-core CPU, ~15 min on a GPU
+python src/train.py       # ~80 min on a 4-core CPU, ~15-20 min on a Colab T4 GPU
 python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
 python src/evaluate.py
 python src/build_vector_db.py
@@ -77,7 +77,10 @@ All seeds are 42. `config.set_seed()` seeds Python, NumPy and PyTorch (CPU and
 CUDA) and turns on deterministic algorithms (cuDNN, cuBLAS); `config.seed_worker` and
 `config.torch_generator()` make DataLoader workers and shuffling repeatable.
 The same seed does not guarantee identical results on different hardware or
-library versions. Package versions are pinned in `requirements.txt`.
+library versions, and on a GPU a few PyTorch operations (such as the backward
+pass of ResNet's average pooling) have no deterministic version, so GPU runs
+can differ slightly from run to run. The number of DataLoader workers also
+changes the augmentation random streams, so it is recorded in the experiment log. Package versions are pinned in `requirements.txt`.
 
 ### Dataset split
 
@@ -152,37 +155,49 @@ Each run writes:
   trouble, set `NUM_WORKERS=0` in `.env`.
 - **Free GPU on Google Colab.** Open `notebooks/train_colab.ipynb` in Colab
   (File > Open notebook > GitHub, paste the repo URL), pick a T4 GPU and Run
-  all. The last cell downloads the checkpoint and result files.
+  all. The last cell downloads one zip with the checkpoint and result files.
+  Colab uses its own PyTorch version rather than the pinned one; the versions
+  are recorded in the experiment log.
+- **If a run stops halfway** (laptop sleeps, Colab disconnects):
+  `python src/train.py --resume`. After every epoch the full training state
+  (weights, optimizer, epoch, scores, random-number state) is saved to
+  `models/last_best_model.pt`, and `--resume` carries on from there.
 - **Quick check that everything works** (a minute on a CPU):
-  `python src/train.py --limit 200 --epochs 1`. Delete the line it adds to
-  `results/experiments.jsonl` afterwards, or keep it as a logged smoke run.
+  `python src/train.py --limit 200 --epochs 1`. It writes `smoke_*` files
+  (`models/smoke_best_model.pt`, `results/smoke_experiments.jsonl`, ...), so it
+  never replaces the real model or results.
 
 ### Inference
 
 ```python
 from classify import predict
-predict("my_cat.jpg")   # -> ("Cat", 0.97): the class and its softmax probability
+
+predict("my_cat.jpg")  # -> ("Cat", 0.97): the class and its softmax probability
 ```
 
 `classify.predict` loads `models/best_model.pt` once and reuses it. It applies
 the same resize/crop/normalise steps as validation. `classify.predict_proba`
-returns the probability of every class. The agent will use the confidence to
+returns the probability of every class. Inference runs on the CPU, which is
+fast enough for one image at a time. The agent will use the confidence to
 flag uncertain predictions (`CONFIDENCE_THRESHOLD`, 0.6).
 
 ### Tests (CI, no real training)
 
 `tests/test_train.py` uses random weights and a handful of tiny made-up images:
-the model has 10 outputs; AdamW gets the two learning rates and every weight
+the model has 10 outputs; the train loader gives the same batches every time
+with seed 42 and the validation loader is in order with no augmentation; AdamW gets the two learning rates and every weight
 exactly once; augmentation is random but validation preprocessing is repeatable;
 the data loaders read only train and validation rows (a fake dataset fails the
 test if a test row is touched); the training loop lowers the loss, keeps the
-epoch with the best validation macro F1 and saves it; scoring a pass changes no
+epoch with the best validation macro F1 and saves it (re-scoring the saved
+weights gives the same validation F1); `--resume` keeps the finished epochs and
+carries on; smoke runs write separate files; scoring a pass changes no
 weights; the experiment log appends runs; `predict` returns a known class and
 a confidence between 0 and 1 that matches the top probability.
 
 ### Results
 
-RESULTS_PLACEHOLDER
+_The full 8-epoch run is in progress; its numbers and curves will be added here._
 
 CI runs on Python 3.12.
 

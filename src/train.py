@@ -16,7 +16,8 @@ results/experiments.jsonl, writes results/training_history.csv and draws
 results/training_curves.png.
 
 Run:  python src/train.py            (full run, 8 epochs; a GPU is strongly advised)
-      python src/train.py --limit 200 --epochs 1   (quick smoke run on a few images)
+      python src/train.py --resume       (carry on after a stopped run)
+      python src/train.py --limit 200 --epochs 1   (quick smoke run; writes smoke_* files)
 """
 
 from __future__ import annotations
@@ -128,7 +129,8 @@ def run_epoch(model, loader, loss_fn, device, optimizer=None) -> dict:
     targets, predictions = [], []
     with torch.set_grad_enabled(training):
         for images, labels in loader:
-            images, labels = images.to(device), labels.to(device)
+            images = images.to(device, non_blocking=True)
+            labels = labels.to(device, non_blocking=True)
             logits = model(images)
             loss = loss_fn(logits, labels)
             if training:
@@ -148,12 +150,49 @@ def run_epoch(model, loader, loss_fn, device, optimizer=None) -> dict:
     }
 
 
-def fit(model, train_loader, val_loader, epochs=EPOCHS, device="cpu", checkpoint_path=None):
+def last_path(checkpoint_path: Path) -> Path:
+    """The "where I stopped" file next to the best checkpoint (e.g. models/last_best_model.pt)."""
+    checkpoint_path = Path(checkpoint_path)
+    return checkpoint_path.with_name("last_" + checkpoint_path.name)
+
+
+def save_progress(path: Path, model, optimizer, train_loader, history, best) -> None:
+    """Everything needed to carry on after a crash: weights, optimizer, epoch, scores, RNG."""
+    import torch
+
+    generator = getattr(train_loader, "generator", None)
+    torch.save(
+        {
+            "epoch": history[-1]["epoch"],
+            "state_dict": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "history": history,
+            "best_epoch": best["epoch"],
+            "torch_rng": torch.get_rng_state(),
+            "loader_rng": generator.get_state() if generator is not None else None,
+        },
+        path,
+    )
+
+
+def fit(
+    model,
+    train_loader,
+    val_loader,
+    epochs=EPOCHS,
+    device="cpu",
+    checkpoint_path=None,
+    resume=False,
+):
     """Train for ``epochs`` and keep the epoch with the best validation macro F1.
 
     Returns ``(history, best)``: one dict of numbers per epoch, and the best
-    epoch's dict. The best weights are saved to ``checkpoint_path`` if given.
+    epoch's dict. The best weights are saved to ``checkpoint_path`` if given,
+    and after every epoch the full training state goes to
+    ``last_path(checkpoint_path)``. With ``resume=True`` training continues
+    from that file instead of starting again at epoch 1.
     """
+    import torch
     import torch.nn as nn
 
     from model import make_optimizer, save_checkpoint
@@ -162,7 +201,21 @@ def fit(model, train_loader, val_loader, epochs=EPOCHS, device="cpu", checkpoint
     optimizer = make_optimizer(model)
     loss_fn = nn.CrossEntropyLoss()
     history, best = [], None
-    for epoch in range(1, epochs + 1):
+    progress = last_path(checkpoint_path) if checkpoint_path is not None else None
+    if resume:
+        if progress is None or not progress.exists():
+            raise FileNotFoundError(f"nothing to resume: {progress} does not exist")
+        state = torch.load(progress, map_location=device, weights_only=True)
+        model.load_state_dict(state["state_dict"])
+        optimizer.load_state_dict(state["optimizer"])
+        history = state["history"]
+        best = history[state["best_epoch"] - 1]
+        torch.set_rng_state(state["torch_rng"])
+        if state["loader_rng"] is not None and getattr(train_loader, "generator", None):
+            train_loader.generator.set_state(state["loader_rng"])
+        print(f"resuming after epoch {state['epoch']} (best so far: epoch {best['epoch']})")
+
+    for epoch in range(len(history) + 1, epochs + 1):
         start = time.perf_counter()
         train_scores = run_epoch(model, train_loader, loss_fn, device, optimizer)
         val_scores = run_epoch(model, val_loader, loss_fn, device)
@@ -184,6 +237,8 @@ def fit(model, train_loader, val_loader, epochs=EPOCHS, device="cpu", checkpoint
                 save_checkpoint(
                     model, checkpoint_path, epoch=epoch, val_macro_f1=row["val_macro_f1"]
                 )
+        if progress is not None:
+            save_progress(progress, model, optimizer, train_loader, history, best)
         print(
             f"epoch {epoch}/{epochs}  train_loss {row['train_loss']:.4f}  "
             f"val_loss {row['val_loss']:.4f}  val_acc {row['val_accuracy']:.4f}  "
@@ -211,6 +266,8 @@ def settings(epochs=EPOCHS, limit=None) -> dict:
         "loss": "cross_entropy",
         "selection_metric": SELECTION_METRIC,
         "seed": SEED,
+        "deterministic": True,
+        "num_workers": NUM_WORKERS,  # augmentation random streams depend on it
         "limit": limit,
     }
 
@@ -275,13 +332,33 @@ def plot_curves(history: list[dict], path: Path = CURVES_PATH) -> None:
 # --- Entry point --------------------------------------------------------------
 
 
-def train(epochs: int = EPOCHS, limit: int | None = None, device: str | None = None) -> dict:
+def output_paths(smoke: bool) -> dict[str, Path]:
+    """Where a run writes its files. Smoke runs (``--limit``) get their own
+    ``smoke_`` files, so a quick check never replaces the real model or results."""
+    prefix = "smoke_" if smoke else ""
+    return {
+        "checkpoint": CHECKPOINT_PATH.with_name(prefix + CHECKPOINT_PATH.name),
+        "log": EXPERIMENT_LOG.with_name(prefix + EXPERIMENT_LOG.name),
+        "history": HISTORY_PATH.with_name(prefix + HISTORY_PATH.name),
+        "curves": CURVES_PATH.with_name(prefix + CURVES_PATH.name),
+    }
+
+
+def train(
+    epochs: int = EPOCHS,
+    limit: int | None = None,
+    device: str | None = None,
+    resume: bool = False,
+) -> dict:
     """Full training run on Animals-10. Returns the experiment record."""
     from data import load_dataset_split, load_split
     from model import build_model, pick_device
 
+    if epochs < 1:
+        raise ValueError("epochs must be at least 1")
     set_seed(SEED)
     device = device or pick_device()
+    paths = output_paths(smoke=bool(limit))
     split = load_split()
     train_loader, val_loader = make_loaders(split, load_dataset_split(), limit=limit)
     print(
@@ -296,7 +373,8 @@ def train(epochs: int = EPOCHS, limit: int | None = None, device: str | None = N
         val_loader,
         epochs=epochs,
         device=device,
-        checkpoint_path=CHECKPOINT_PATH,
+        checkpoint_path=paths["checkpoint"],
+        resume=resume,
     )
     record = {
         "run_id": started.strftime("%Y%m%dT%H%M%SZ"),
@@ -309,16 +387,15 @@ def train(epochs: int = EPOCHS, limit: int | None = None, device: str | None = N
         "best_epoch": best["epoch"],
         "best_val_macro_f1": best["val_macro_f1"],
         "best_val_accuracy": best["val_accuracy"],
-        "checkpoint": str(CHECKPOINT_PATH.name),
+        "checkpoint": paths["checkpoint"].name,
+        "resumed": resume,
         "minutes": round((datetime.now(UTC) - started).total_seconds() / 60, 1),
     }
-    log_experiment(record)
-    save_history(history)
-    plot_curves(history)
+    log_experiment(record, paths["log"])
+    save_history(history, paths["history"])
+    plot_curves(history, paths["curves"])
     print(f"best epoch {best['epoch']}: val macro F1 {best['val_macro_f1']:.4f}")
-    print(
-        f"saved {CHECKPOINT_PATH}, {HISTORY_PATH.name}, {CURVES_PATH.name}, {EXPERIMENT_LOG.name}"
-    )
+    print("saved " + ", ".join(str(p) for p in paths.values()))
     return record
 
 
@@ -327,9 +404,12 @@ def parse_args(argv=None):
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--limit", type=int, help="use only N train and N val images (smoke run)")
     parser.add_argument("--device", help="cuda, mps or cpu (default: best available)")
+    parser.add_argument(
+        "--resume", action="store_true", help="continue a stopped run from models/last_*.pt"
+    )
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
     args = parse_args()
-    train(epochs=args.epochs, limit=args.limit, device=args.device)
+    train(epochs=args.epochs, limit=args.limit, device=args.device, resume=args.resume)

@@ -228,3 +228,86 @@ def test_saved_and_loaded_models_agree(tmp_path):
 def test_missing_checkpoint_gives_a_helpful_error(tmp_path):
     with pytest.raises(FileNotFoundError, match="python src/train.py"):
         classify.predict(Image.new("RGB", (8, 8)), checkpoint_path=str(tmp_path / "none.pt"))
+
+
+# --- review follow-ups: reproducibility, best weights, resume, smoke files -----
+
+
+def _first_batch(split):
+    config.set_seed(42)
+    train_loader, _ = train.make_loaders(split, FakeHFDataset(split), batch_size=8, num_workers=0)
+    return next(iter(train_loader))
+
+
+def test_train_loader_is_repeatable_with_seed_42(split):
+    images_a, labels_a = _first_batch(split)
+    images_b, labels_b = _first_batch(split)
+    assert torch.equal(labels_a, labels_b)
+    assert torch.equal(images_a, images_b)
+
+
+def test_val_loader_is_in_order_and_uses_eval_transform(split):
+    _, val_loader = train.make_loaders(split, FakeHFDataset(split), num_workers=0)
+    _, val_rows = data.train_val_indices(split)
+    assert val_loader.dataset.rows == val_rows
+    names = [type(t).__name__ for t in val_loader.dataset.transform.transforms]
+    assert not any(n.startswith("Random") or n == "ColorJitter" for n in names)
+    assert len(val_loader) and not isinstance(val_loader.sampler, torch.utils.data.RandomSampler)
+
+
+def test_saved_weights_are_the_best_epochs(tiny_loaders, tmp_path):
+    ckpt = tmp_path / "best.pt"
+    _, best = train.fit(
+        model_lib.build_model(pretrained=False), *tiny_loaders, epochs=3, checkpoint_path=ckpt
+    )
+    loaded, _ = model_lib.load_checkpoint(ckpt)
+    rescored = train.run_epoch(loaded, tiny_loaders[1], torch.nn.CrossEntropyLoss(), "cpu")
+    assert rescored["macro_f1"] == pytest.approx(best["val_macro_f1"])
+    assert rescored["loss"] == pytest.approx(best["val_loss"], rel=1e-4)
+
+
+def test_resume_continues_where_it_stopped(tiny_loaders, tmp_path):
+    ckpt = tmp_path / "best.pt"
+    first, _ = train.fit(
+        model_lib.build_model(pretrained=False), *tiny_loaders, epochs=2, checkpoint_path=ckpt
+    )
+    assert train.last_path(ckpt).exists()
+    history, best = train.fit(
+        model_lib.build_model(pretrained=False),
+        *tiny_loaders,
+        epochs=4,
+        checkpoint_path=ckpt,
+        resume=True,
+    )
+    assert [r["epoch"] for r in history] == [1, 2, 3, 4]
+    assert history[:2] == first  # the earlier epochs are kept, not re-run
+    assert best["val_macro_f1"] == max(r["val_macro_f1"] for r in history)
+
+
+def test_resume_without_a_saved_run_fails_clearly(tiny_loaders, tmp_path):
+    with pytest.raises(FileNotFoundError, match="nothing to resume"):
+        train.fit(
+            model_lib.build_model(pretrained=False),
+            *tiny_loaders,
+            epochs=1,
+            checkpoint_path=tmp_path / "best.pt",
+            resume=True,
+        )
+
+
+def test_smoke_runs_never_overwrite_real_outputs():
+    real, smoke = train.output_paths(smoke=False), train.output_paths(smoke=True)
+    assert real["checkpoint"] == config.CHECKPOINT_PATH
+    assert real["log"] == config.EXPERIMENT_LOG
+    for key in real:
+        assert smoke[key] != real[key] and smoke[key].name.startswith("smoke_")
+
+
+def test_zero_epochs_is_rejected():
+    with pytest.raises(ValueError, match="at least 1"):
+        train.train(epochs=0)
+
+
+def test_settings_record_workers_and_determinism():
+    s = train.settings()
+    assert s["num_workers"] == config.NUM_WORKERS and s["deterministic"] is True
