@@ -4,11 +4,14 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 6 (agent) done: a LangGraph StateGraph classifies a photo,
-> checks the confidence, looks up facts in ChromaDB, checks the evidence and
-> writes a template report, with routes for uncertain guesses and missing
-> evidence. The classifier scores 96.5% accuracy and 0.960 macro F1 on the
-> locked test split. Full reports and LangSmith tracing are next.
+> Status: Phase 7 (reports and LangSmith) done: a LangGraph StateGraph
+> classifies a photo, checks the confidence, looks up facts in ChromaDB,
+> checks the evidence and writes a full report in which every fact points to
+> the card it came from. Runs can be traced in LangSmith, and
+> `src/record_traces.py` records the three example traces (success,
+> uncertain, missing evidence); their links go in `results/langsmith_traces.md`. The classifier
+> scores 96.5% accuracy and 0.960 macro F1 on the locked test split. The
+> 30-image end-to-end evaluation is next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -26,8 +29,9 @@ src/
   retrieve.py         # Task 3: top-k semantic search
   eval_retrieval.py   # Task 3: compares top-k 3 vs 5
   calibrate_threshold.py  # picks the confidence threshold on validation
-  agent.py            # Task 4-5: LangGraph workflow, routes, template report
+  agent.py            # Tasks 4, 5, 7: LangGraph workflow, routes, report template
   main.py             # entry point: python src/main.py photo.jpg
+  record_traces.py    # Task 6: records the 3 required LangSmith traces
 knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
@@ -82,6 +86,7 @@ python src/eval_retrieval.py                # top-k 3 vs 5 comparison
 python src/calibrate_threshold.py           # picks the confidence threshold on validation (~1 min)
 python src/agent.py --export                # writes results/langgraph_workflow.mmd and .png
 python src/main.py path/to/image.jpg        # runs the agent and prints the report
+python src/record_traces.py --share         # the 3 LangSmith traces (needs a key in .env)
 ```
 
 ## Reproducibility
@@ -460,7 +465,7 @@ route*), like a "choose your own adventure" book.
 | --- | --- |
 | `classify_image` | Runs the classifier: predicted animal, confidence, top 3 guesses. A photo that cannot be read is caught and noted as an error. |
 | `check_prediction` | Confident if confidence >= `CONFIDENCE_THRESHOLD` (0.84), otherwise uncertain. |
-| `retrieve_information` | Searches ChromaDB for the predicted animal only, top-k 5. On the second try (the fallback) it asks one short question per report topic over all cards (top 3 each, no label filter). |
+| `retrieve_information` | Searches ChromaDB for the predicted animal only, top-k 5, then fills any empty report section with that animal's card for it (see [Reports](#reports-task-7)). On the second try (the fallback) it asks one short question per report topic over all cards (top 3 each, no label filter). |
 | `check_evidence` | Keeps passages that are about the predicted animal and close enough (cosine distance <= 0.6), adding them to those kept from the first try. Enough evidence = at least 2 such passages. |
 | `generate_report` | Writes a Markdown report from a template: success, uncertain, no evidence or error. |
 | `finish` | Stamps the final status and returns the state. |
@@ -509,9 +514,9 @@ python src/main.py photo.jpg --save results/sample_reports/photo.md
 
 The graph is built with `StateGraph(AgentState)` and compiled with
 `graph.compile()` in `agent.build_graph()`. No checkpointer is used, so the
-run state is not saved between runs (it is returned by `run_agent`). Reports
-are simple templates in this phase; Phase 7 adds the full report sections and
-LangSmith traces.
+run state is not saved between runs (it is returned by `run_agent`). The
+report is described in [Reports](#reports-task-7) and the traces in
+[LangSmith tracing](#langsmith-tracing-task-6).
 
 **The picture.** `python src/agent.py --export` writes
 `results/langgraph_workflow.mmd` (Mermaid text, from
@@ -583,6 +588,140 @@ answer is known: always Elephant at ~100% gives a success report with five
 real Elephant cards; a 10-way tie (10%) gives an uncertain report; always
 Sheep, on a copy of the knowledge base with the Sheep cards removed, gives a
 no-evidence report after two searches.
+
+## Reports (Task 7)
+
+**In plain words.** The report is a form with fixed boxes. Python fills the
+boxes from the agent's note; no language model writes anything. Every fact
+sentence is copied word for word from a knowledge-base card and ends with a
+number like `[2]`. Row `[2]` of the Evidence table says which card that was
+(its record ID), how close it was to the question and where the card's facts
+come from. So every claim can be checked.
+
+| Part | What it holds |
+| --- | --- |
+| Animal identification | Predicted animal, classification confidence (and the threshold), top 3 guesses |
+| Retrieved animal information | General description, Habitat, Diet, Behavior, Interesting facts |
+| Evidence | One row per card used: reference number, record ID, topic, cosine distance, sources |
+| System information | Classification status, retrieval status, report status, the path through the graph, warnings |
+
+Which cards go where: Identification -> General description; Habitat and
+distribution -> Habitat; Diet and feeding -> Diet; Behavior (and adaptations
+or communication) -> Behavior; Life cycle and Ecological role -> Interesting
+facts (`agent.REPORT_SECTIONS`).
+
+**Filling empty sections.** The main search keeps the 5 closest of an
+animal's 6 cards, so one report section was often left empty (Phase 5 found
+behaviour and life cycle are cut most often). After the main search,
+`agent.fill_report_gaps` looks at each empty section and picks the closest of
+that animal's cards whose topic belongs to it (from the card's metadata). A
+short question like "Spider: behavior" is not enough by itself: it ranks the
+spider behaviour card only fourth of six, because every spider card is about
+spiders. The top-up runs only when the main search already found the animal's
+cards, still uses the animal filter and the same 0.6 distance limit, so it
+cannot bring in another animal's facts or hide missing evidence. With the
+provided knowledge base all 10 animals get all five sections (an end-to-end
+test checks this).
+
+When there are no facts the report says why instead of leaving gaps:
+
+| Status | Retrieved animal information | Main warning |
+| --- | --- | --- |
+| `success` | The five sections with references | A confident answer can still be wrong |
+| `uncertain` | Not retrieved: facts about a wrong guess would be confidently wrong | Low confidence, with the other top guesses |
+| `no_evidence` | Not enough evidence: no facts rather than guessing | The knowledge base gave too little |
+| `error` | Nothing (no prediction) | The error message |
+
+Sample reports from the real model and ChromaDB are in
+`results/sample_reports/` (`trace_success.md`, `trace_uncertain.md`,
+`trace_missing_evidence.md`; Phase 8 adds more).
+
+## LangSmith tracing (Task 6)
+
+**In plain words.** LangSmith is a website that works like a flight
+recorder for the agent. Every run is saved as a *trace*: a tree that shows
+each box of the flowchart in the order it ran, what went in and what came
+out, and which way each crossroad went. If a report looks wrong, the trace
+shows at which step it went wrong.
+
+**What a trace shows.** LangGraph traces itself once tracing is on. One run
+is called `animal-explorer-agent` and contains:
+
+| Required by the assignment | Where in the trace |
+| --- | --- |
+| Workflow execution, node order | The child runs `classify_image`, `check_prediction`, ... `finish`, in order |
+| Classification results | `classifier` (a tool run inside `classify_image`): the probability of every class |
+| Retrieval inputs and results | `knowledge_base_search` (a retriever run): the question, top-k and animal filter, and the cards found with record ID, topic and distance |
+| Conditional routing decisions | `route_after_prediction` (confident / uncertain / error) and `route_after_evidence` (enough / retry / give_up) |
+| Errors or fallback operations | The second `retrieve_information` with one search per topic. Errors are caught inside the nodes (so the run still ends with a report), so they show in the `errors` field of the node's output, not as a red failed run |
+| Final output | The root run's output: status, report and the whole state |
+
+Each run also gets tags and metadata (case name, true animal, dataset row,
+which knowledge base), so it can be found and filtered in LangSmith.
+
+**Keeping the key secret.** The repository is public, so the LangSmith key
+lives only in a local `.env` file, which `.gitignore` excludes. `config.py`
+reads it; nothing prints it or writes it to a file. CI runs with tracing off
+and has no key. A test fails if `.env` is ever tracked or if anything shaped
+like a real LangSmith key appears in a tracked file, and gitleaks
+scans the whole history.
+
+### The three required traces
+
+`src/record_traces.py` runs the real agent (real model, real ChromaDB) on
+three validation photos (never test photos), picked from
+`results/val_predictions.csv`:
+
+| Case | Photo | What happens |
+| --- | --- | --- |
+| `success` | Row 1631, a clear cat | Cat at 100% -> 5 cards -> full report |
+| `uncertain` | Row 17376, a distant flock of sheep | Cow at 43.8% (wrong, and below 0.84) -> no search, uncertain report |
+| `missing_evidence` | Row 16404, a clear sheep | Sheep at 100%, searched in a temporary copy of the knowledge base without the six Sheep cards -> nothing found, one fallback search, no-evidence report |
+
+The third case removes cards on purpose: with the full knowledge base every
+animal has cards, so missing evidence cannot happen on its own. The copy is
+temporary; the real `chroma_db/` is not changed.
+
+The photos are copied out of the dataset into `data/trace_images/`
+(git-ignored). The script writes the three reports to
+`results/sample_reports/trace_*.md` and the links to
+`results/langsmith_traces.md` and `.json`.
+
+**How to record them (once, on your own computer).**
+
+1. Make a free account at [smith.langchain.com](https://smith.langchain.com),
+   open **Settings > API Keys** and create a key. Copy it.
+2. In the repository folder, copy `.env.example` to `.env` (Windows:
+   `copy .env.example .env`), open `.env` in a text editor and replace
+   `your-langsmith-api-key` with your key. Save. Never commit `.env`.
+3. Build the knowledge base once if `chroma_db/` is missing:
+   `python src/build_vector_db.py`.
+4. Run `python src/record_traces.py --share`. It prints one line per case
+   and a link for each trace. `--share` makes public read-only links, so a
+   reader without a LangSmith account can open them; leave it out to keep
+   the traces private.
+
+`python src/record_traces.py --dry-run` runs the same three cases with
+tracing off and needs no key (that is how the reports were checked).
+
+### Tests (CI, no key, no network)
+
+`tests/test_reports.py` checks the report template: every required part is
+there; every fact sentence is copied word for word from a retrieved card and
+its `[n]` points to that card's row in the Evidence table; cards land in the
+right sections; empty sections and reports without facts say why; the gap
+top-up fills a missed section with a card of the same animal, runs only when
+needed and never adds another animal's card. Tracing is checked with a fake
+LangSmith client that keeps the runs instead of sending them: the trace has
+every node, the classifier and search runs and both route decisions in order,
+the search's question and cards, the given run ID, tags and metadata, and the
+retry and give-up decisions on the missing-evidence path.
+
+`tests/test_record_traces.py` checks that the three trace photos are
+validation rows (from `results/split.csv`), that the uncertain one really was
+below the threshold on validation, that the script stops before doing
+anything without a key (or with the placeholder key), that its settings never
+contain the key, the summary file, and the `.env` and key checks above.
 
 ## Acknowledgements
 
