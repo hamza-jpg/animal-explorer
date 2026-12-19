@@ -12,6 +12,7 @@ MODULES = [
     "classify",
     "build_vector_db",
     "retrieve",
+    "eval_retrieval",
     "agent",
     "main",
 ]

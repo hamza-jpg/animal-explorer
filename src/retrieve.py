@@ -1,10 +1,135 @@
-"""Task 3: semantic search over the ChromaDB collection."""
+"""Task 3: semantic search over the ChromaDB collection.
+
+In plain words: the question is turned into 384 numbers with the same sentence
+model that embedded the fact cards, and ChromaDB hands back the k cards whose
+numbers are closest. "Distance" is how far apart the meanings are: 0 means the
+same meaning, bigger means less alike (cosine distance, from 0 to 2).
+"Similarity" is ``1 - distance``, so higher is better.
+
+    from retrieve import retrieve
+    retrieve("Elephant", top_k=3)                       # a predicted label
+    retrieve("Which animal spins silk webs?", top_k=5)  # or any question
+
+For a predicted label, the question asks for the facts a report needs
+(identification, habitat, diet, behaviour, life cycle, ecological role), and
+by default only that animal's cards are searched (a metadata filter). The
+filter means a cat photo can never get dog facts by accident; if the
+collection has no cards for the label, the result is empty, which the agent
+treats as missing evidence. A free-text question searches every card.
+"""
+
+from __future__ import annotations
+
+import argparse
+from functools import lru_cache
+from pathlib import Path
+
+from config import CHROMA_COLLECTION, CHROMA_DIR, CLASSES, TOP_K
+
+QUERY_TOPICS = (
+    "identification and physical characteristics",
+    "habitat and distribution",
+    "diet and feeding",
+    "behavior",
+    "life cycle and reproduction",
+    "ecological role and interesting facts",
+)
 
 
 def build_query(animal_label: str) -> str:
-    raise NotImplementedError
+    """The search question for a predicted label, e.g. for the Elephant class."""
+    return f"{animal_label}: " + ", ".join(QUERY_TOPICS) + "."
 
 
-def retrieve(animal_label: str, top_k: int = 5) -> list[dict]:
-    """Return passages with record ids, metadata and distances/scores."""
-    raise NotImplementedError
+@lru_cache(maxsize=4)
+def _cached_collection(persist_dir: str, name: str):
+    from build_vector_db import default_embedding_function, get_client
+
+    client = get_client(Path(persist_dir))
+    if name not in [c.name for c in client.list_collections()]:
+        raise FileNotFoundError(
+            f"no ChromaDB collection {name!r} in {persist_dir}. "
+            "Build it first with `python src/build_vector_db.py`."
+        )
+    return client.get_collection(name, embedding_function=default_embedding_function())
+
+
+def get_collection(persist_dir: Path = CHROMA_DIR, name: str = CHROMA_COLLECTION):
+    """Open the saved collection (no rebuilding); it is opened once and reused."""
+    return _cached_collection(str(persist_dir), name)
+
+
+def search(
+    query: str,
+    top_k: int = TOP_K,
+    animal_label: str | None = None,
+    collection=None,
+) -> list[dict]:
+    """Return up to ``top_k`` passages, closest first, with ids, metadata and distances."""
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1")
+    collection = collection if collection is not None else get_collection()
+    where = {"animal_label": animal_label} if animal_label else None
+    result = collection.query(
+        query_texts=[query],
+        n_results=top_k,
+        where=where,
+        include=["documents", "metadatas", "distances"],
+    )
+    passages = []
+    for record_id, text, meta, distance in zip(
+        result["ids"][0],
+        result["documents"][0],
+        result["metadatas"][0],
+        result["distances"][0],
+        strict=True,
+    ):
+        passages.append(
+            {
+                "record_id": record_id,
+                "animal_label": meta["animal_label"],
+                "topic": meta["topic"],
+                "text": text,
+                "sources": [s for s in meta.get("sources", "").split(" | ") if s],
+                "source_document": meta.get("source_document", ""),
+                "distance": float(distance),
+                "similarity": 1.0 - float(distance),
+            }
+        )
+    return passages
+
+
+def retrieve(
+    label_or_query: str,
+    top_k: int = TOP_K,
+    collection=None,
+    filter_by_label: bool = True,
+) -> list[dict]:
+    """Search with a predicted class name or with any question.
+
+    A class name (one of ``config.CLASSES``) becomes :func:`build_query` and,
+    with ``filter_by_label``, only that animal's passages are searched.
+    Anything else is used as the question as it is, over all passages.
+    """
+    if label_or_query in CLASSES:
+        label = label_or_query
+        return search(
+            build_query(label),
+            top_k=top_k,
+            animal_label=label if filter_by_label else None,
+            collection=collection,
+        )
+    return search(label_or_query, top_k=top_k, collection=collection)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Search the animal knowledge base.")
+    parser.add_argument("query", help="a class name such as Elephant, or any question")
+    parser.add_argument("--top-k", type=int, default=TOP_K)
+    args = parser.parse_args(argv)
+    for p in retrieve(args.query, top_k=args.top_k):
+        print(f"{p['record_id']}  {p['topic']:<38} distance {p['distance']:.3f}")
+
+
+if __name__ == "__main__":
+    main()

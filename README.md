@@ -4,9 +4,10 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 4 (evaluation) done: the best checkpoint (epoch 6) scores
-> 96.5% accuracy and 0.960 macro F1 on the locked test split, almost exactly
-> its validation scores. Knowledge base and retrieval are next.
+> Status: Phase 5 (knowledge base) done: the 60 knowledge-base passages are
+> searchable in a saved ChromaDB collection, and top-k 3 and 5 are compared.
+> The classifier scores 96.5% accuracy and 0.960 macro F1 on the locked test
+> split. The LangGraph agent is next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -22,6 +23,7 @@ src/
   classify.py         # inference: image -> (class, confidence)
   build_vector_db.py  # Task 3: build persistent ChromaDB from the KB
   retrieve.py         # Task 3: top-k semantic search
+  eval_retrieval.py   # Task 3: compares top-k 3 vs 5
   agent.py            # Task 4-5, 7: LangGraph workflow and report
   main.py             # entry point
 knowledge_base/       # provided KB (JSONL is the ingestion source)
@@ -67,7 +69,9 @@ python src/data.py        # downloads the dataset, writes results/split.csv (alr
 python src/train.py       # ~80 min on a 4-core CPU, ~15-20 min on a Colab T4 GPU
 python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
 python src/evaluate.py    # one-time test-split score, ~1 min on a CPU
-python src/build_vector_db.py
+python src/build_vector_db.py               # builds chroma_db/ once (~20 s)
+python src/retrieve.py Elephant --top-k 5   # prints record IDs, topics, distances
+python src/eval_retrieval.py                # top-k 3 vs 5 comparison
 python src/main.py path/to/image.jpg
 ```
 
@@ -351,12 +355,91 @@ run is refused without `--force`, that a crash halfway does not lock the test
 set, that a smoke `--limit` cannot cover the whole test split, and that batch evaluation agrees with
 `classify.predict` for one image.
 
+## Knowledge base and retrieval (Task 3)
+
+**In plain words.** The knowledge base is 60 short fact cards, six for each
+animal (identification, habitat, diet, behaviour, life cycle, ecological
+role). A small sentence model, all-MiniLM-L6-v2, turns each card into a list
+of 384 numbers so that cards with similar meaning get similar numbers.
+ChromaDB keeps the cards, their numbers and their labels in the `chroma_db/`
+folder. To answer a question, the question gets its own 384 numbers and
+ChromaDB returns the k cards that are closest. Closeness is the cosine
+distance: 0 means the same meaning, bigger means less alike.
+
+| Setting | Value |
+| --- | --- |
+| Ingestion source | `knowledge_base/animal_explorer_knowledge_base.jsonl` only (the TXT and PDF hold the same cards and are not indexed, so nothing is stored twice) |
+| Passages | 60, one per JSONL record, ID = `record_id` (e.g. `KB-06-01`) |
+| Metadata | `record_id`, `animal_label`, `topic`, `sources` (joined with ` \| `), `source_document`, `classification`, `scope_note` |
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2`, local CPU, no API |
+| Distance | cosine (`hnsw:space`), similarity = 1 - distance |
+| Storage | `chromadb.PersistentClient` in `chroma_db/` (not committed; rebuild with `src/build_vector_db.py`) |
+
+`build_vector_db.py` checks every record (all fields present, label is one of
+the classifier's 10 class names, no repeated IDs) and rebuilds the collection
+from scratch, so running it twice still gives 60 cards. `retrieve.get_collection()`
+opens the saved collection without rebuilding.
+
+```python
+from retrieve import retrieve
+
+retrieve("Elephant", top_k=5)  # a predicted label
+retrieve("Which animal spins silk webs?", top_k=3)  # or any question
+# -> [{"record_id": "KB-06-02", "animal_label": "Elephant", "topic": "Habitat and distribution",
+#      "text": "...", "sources": [...], "distance": 0.279, "similarity": 0.721}, ...]
+```
+
+A class name becomes a question that asks for the report topics
+(`retrieve.build_query`), and only that animal's cards are searched (a
+metadata filter), so a cat photo can never get dog facts. If the collection
+has no cards for the label, the result is an empty list, which the agent will
+treat as missing evidence. Any other text searches all 60 cards.
+
+### Top-k 3 vs 5
+
+`src/eval_retrieval.py` runs the 10 class-name queries and 20 hand-written
+questions (two per animal, without naming the animal, each with the one card
+that answers it). Full write-up: [`results/retrieval_report.md`](results/retrieval_report.md);
+raw results: `results/retrieval_eval.json`.
+
+| Metric | top-k = 3 | top-k = 5 |
+| --- | --- | --- |
+| Class-name query, filtered: topics covered (of 6) | 3.0 | 5.0 |
+| Class-name query, unfiltered: right-animal passages | 1.000 | 1.000 |
+| Questions: right card in top k (hit rate) | 1.000 | 1.000 |
+| Questions: MRR | 0.867 | 0.867 |
+| Questions: right-animal passages | 0.667 | 0.580 |
+
+The embeddings tell the animals apart well: even without the filter, all top-5
+cards for a class name are about that animal. For the questions the right card
+is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, only
+cards about other animals. For a report, though, k = 3 covers only half of an
+animal's topics (behaviour and life cycle are left out most), while k = 5
+covers five of six. The agent therefore uses **k = 5 with the animal filter**
+(`TOP_K` in `src/config.py`): the filter keeps every card on-topic, and the two
+extra cards add facts instead of noise. The question set is small and was
+written after reading the cards, so it is easier than real questions.
+
+### Tests (CI, no model download)
+
+`tests/test_retrieval.py` builds a real ChromaDB in a temporary folder, with a
+tiny stand-in embedding (hashed word counts) instead of all-MiniLM-L6-v2, so
+CI downloads no model. It checks that only the JSONL file is read, that the
+real file has 60 cards (six per class, unique IDs), that bad records (unknown
+label, empty text or sources, repeated ID) are rejected, that the collection
+reopens from disk with 60 cards and their metadata, that rebuilding does not
+duplicate cards, that a missing collection gives a helpful error, that a label
+search returns k cards of that animal, closest first, with IDs, sources and
+distances, that a free-text question finds the right card, that a label with no
+cards returns nothing, and that the hit rate and MRR match a hand-worked example.
+
 ## Acknowledgements
 
 - Dataset: [Rapidata/Animals-10](https://huggingface.co/datasets/Rapidata/Animals-10)
 - Knowledge base: provided by the course (CSE 3123)
 - Pretrained model: torchvision ResNet18 with ImageNet weights (`IMAGENET1K_V1`)
-- Embedding model: to be listed
+- Embedding model: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+- Vector database: [ChromaDB](https://www.trychroma.com/)
 
 ## AI Usage
 
