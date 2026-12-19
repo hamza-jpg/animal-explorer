@@ -85,7 +85,7 @@ half for validation and test.
 
 | Split | Images | Used for |
 | --- | --- | --- |
-| Train | 16,487 (70%) | Fitting the model (the only split that gets augmentation) |
+| Train | 16,487 (70%) | Fitting the model (the only split that will get augmentation) |
 | Validation | 3,533 (15%) | Choosing hyperparameters and the best checkpoint |
 | Test | 3,534 (15%) | Final evaluation only |
 
@@ -95,11 +95,14 @@ committed, so everyone trains and tests on the same images.
 
 Guards, all checked by `pytest` in CI:
 
-- the split is 70/15/15, every class keeps its share in every split, and no
-  image is in two splits (`data.check_split`, run every time the file is loaded);
+- the split is 70/15/15, every class keeps its share in every split, every
+  image is in exactly one split and every label is a known class
+  (`data.check_split`, run every time the file is loaded);
 - re-running the split with seed 42 on the saved labels gives the saved file back;
-- training code gets its images only through `data.train_val_indices`, which
-  returns train and validation and refuses to run if a test image leaks in.
+- training code gets its images through `data.train_val_indices` (train and
+  validation only). Asking `data.split_indices` for the test split raises an
+  error unless `allow_test=True` is passed, which only `src/evaluate.py` will do,
+  and a test fails if `src/train.py` ever mentions the test split.
 
 Planned classifier settings (in `src/config.py`):
 

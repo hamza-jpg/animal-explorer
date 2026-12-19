@@ -80,6 +80,11 @@ def check_split(split: pd.DataFrame, tolerance: float = 0.01) -> None:
         raise ValueError(f"columns must be {SPLIT_COLUMNS}, got {list(split.columns)}")
     if split["index"].duplicated().any():
         raise ValueError("an image appears in more than one split")
+    if set(split["index"]) != set(range(len(split))):
+        raise ValueError("index must cover every dataset row 0..N-1 exactly once")
+    unknown = set(split["label"]) - set(CLASSES)
+    if unknown:
+        raise ValueError(f"labels not in config.CLASSES: {sorted(unknown)}")
     if not set(split["split"]) <= set(SPLIT_NAMES):
         raise ValueError(f"unknown split names: {set(split['split']) - set(SPLIT_NAMES)}")
 
@@ -123,25 +128,23 @@ def load_split(path=SPLIT_PATH) -> pd.DataFrame:
     return split
 
 
-def split_indices(split: pd.DataFrame, name: str) -> list[int]:
-    """Row numbers of the dataset that belong to one split."""
+def split_indices(split: pd.DataFrame, name: str, *, allow_test: bool = False) -> list[int]:
+    """Row numbers of the dataset that belong to one split.
+
+    Asking for ``"test"`` raises unless ``allow_test=True``. Only the final
+    evaluation (src/evaluate.py) may pass that, so training and model
+    selection cannot pick up test images by accident.
+    """
     if name not in SPLIT_NAMES:
         raise ValueError(f"unknown split {name!r}")
+    if name == "test" and not allow_test:
+        raise PermissionError("the test split is for final evaluation only (allow_test=True)")
     return split.loc[split["split"] == name, "index"].tolist()
 
 
 def train_val_indices(split: pd.DataFrame) -> tuple[list[int], list[int]]:
-    """The only door training and model selection use: train and val, never test.
-
-    Training code calls this instead of ``split_indices`` so the test images
-    cannot leak into fitting or checkpoint picking (the guideline says the
-    test set is used only for the final evaluation).
-    """
-    train, val = split_indices(split, "train"), split_indices(split, "val")
-    test = set(split_indices(split, "test"))
-    if test & (set(train) | set(val)):
-        raise RuntimeError("test images found in train/val; refusing to continue")
-    return train, val
+    """What training and model selection use: train and val, never test."""
+    return split_indices(split, "train"), split_indices(split, "val")
 
 
 # --- Dataset download (needs internet; not run in CI) ------------------------
@@ -163,7 +166,11 @@ def label_names(dataset) -> list[str]:
     if hasattr(feature, "int2str"):  # a ClassLabel: stored as numbers
         raw = feature.int2str(raw)
     by_lower = {name.lower(): name for name in CLASSES}
-    return [by_lower[str(value).strip().lower()] for value in raw]
+    names = [by_lower.get(str(value).strip().lower()) for value in raw]
+    if None in names:
+        bad = sorted({str(v) for v, n in zip(raw, names, strict=True) if n is None})
+        raise ValueError(f"dataset labels not in config.CLASSES: {bad}")
+    return names
 
 
 def load_dataset_split():

@@ -29,7 +29,7 @@ def test_every_image_gets_exactly_one_split(split, labels):
 
 
 def test_splits_are_disjoint(split):
-    groups = [set(data.split_indices(split, name)) for name in data.SPLIT_NAMES]
+    groups = [set(data.split_indices(split, name, allow_test=True)) for name in data.SPLIT_NAMES]
     assert not groups[0] & groups[1]
     assert not groups[0] & groups[2]
     assert not groups[1] & groups[2]
@@ -105,17 +105,34 @@ def test_save_and_load_round_trip(split, tmp_path):
 
 def test_training_never_sees_test_images(split):
     train, val = data.train_val_indices(split)
-    test = set(data.split_indices(split, "test"))
+    test = set(data.split_indices(split, "test", allow_test=True))
     assert not test & set(train)
     assert not test & set(val)
+    assert len(train) + len(val) + len(test) == len(split)
 
 
-def test_train_val_indices_refuses_a_leaked_test_image(split):
-    leaked = split.copy()
-    first_test = leaked.index[leaked["split"] == "test"][0]
-    leaked = pd.concat([leaked, leaked.loc[[first_test]].assign(split="train")])
-    with pytest.raises(RuntimeError, match="test images"):
-        data.train_val_indices(leaked)
+def test_test_indices_need_explicit_permission(split):
+    with pytest.raises(PermissionError, match="final evaluation only"):
+        data.split_indices(split, "test")
+
+
+def test_training_code_never_asks_for_the_test_split():
+    """Only evaluate.py may open the test split."""
+    source = (config.ROOT_DIR / "src" / "train.py").read_text()
+    assert "allow_test" not in source
+    assert '"test"' not in source and "'test'" not in source
+
+
+def test_check_split_catches_missing_rows(split):
+    with pytest.raises(ValueError, match="every dataset row"):
+        data.check_split(split.drop(index=3).reset_index(drop=True))
+
+
+def test_check_split_catches_unknown_labels(split):
+    broken = split.copy()
+    broken.loc[0, "label"] = "Unicorn"
+    with pytest.raises(ValueError, match="not in config.CLASSES"):
+        data.check_split(broken)
 
 
 class FakeClassLabel:
@@ -146,6 +163,12 @@ def test_label_names_from_class_label_numbers():
 def test_label_names_from_strings_any_case():
     dataset = FakeDataset("animal", ["Dog", "SHEEP", " spider "])
     assert data.label_names(dataset) == ["Dog", "Sheep", "Spider"]
+
+
+def test_unknown_dataset_label_is_reported():
+    dataset = FakeDataset("animal", ["Dog", "Unicorn"])
+    with pytest.raises(ValueError, match="Unicorn"):
+        data.label_names(dataset)
 
 
 def test_missing_label_column_is_reported():
