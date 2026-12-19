@@ -4,9 +4,9 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 3 (classifier): ResNet18 is fine-tuned on the train split
-> and the best checkpoint is picked on validation macro F1. Evaluation on the
-> test split is next.
+> Status: Phase 3 (classifier) done: ResNet18 is fine-tuned on the train split
+> and the best checkpoint (epoch 6, validation macro F1 0.961) is chosen on the
+> validation split. Evaluation on the test split is next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -197,7 +197,35 @@ a confidence between 0 and 1 that matches the top probability.
 
 ### Results
 
-_The full 8-epoch run is in progress; its numbers and curves will be added here._
+Full run on 19 December 2026: 8 epochs on a 4-core CPU (no GPU), 81.5 minutes,
+Python 3.13, PyTorch 2.14.1, torchvision 0.29.2, 2 DataLoader workers. The
+ImageNet weights were the torchvision `IMAGENET1K_V1` weights, loaded from the
+Hugging Face mirror `timm/resnet18.tv_in1k` because `download.pytorch.org` was
+blocked on that machine.
+
+| Epoch | Train loss | Val loss | Val accuracy | Val macro F1 |
+| --- | --- | --- | --- | --- |
+| 1 | 0.226 | 0.137 | 95.4% | 0.949 |
+| 2 | 0.099 | 0.120 | 96.0% | 0.957 |
+| 3 | 0.074 | 0.122 | 96.3% | 0.958 |
+| 4 | 0.064 | 0.142 | 96.2% | 0.955 |
+| 5 | 0.052 | 0.128 | 96.1% | 0.954 |
+| **6 (saved)** | **0.048** | **0.111** | **96.6%** | **0.961** |
+| 7 | 0.036 | 0.165 | 96.0% | 0.954 |
+| 8 | 0.043 | 0.180 | 95.7% | 0.952 |
+
+![Training curves](results/training_curves.png)
+
+**What the curves say.** The pretrained backbone already knows animals, so one
+epoch reaches 95% on validation. After that the training loss keeps falling
+but the validation loss stops improving and rises after epoch 6: the model
+starts memorising training photos instead of learning more about animals
+(overfitting). That is why the checkpoint is the best validation epoch (6), not
+the last one. These are validation numbers; the test-split scores come in
+Phase 4 (`src/evaluate.py`).
+
+The checkpoint is not in git (45 MB). Re-create it with `python src/train.py`
+(or the Colab notebook); it is written to `models/best_model.pt`.
 
 CI runs on Python 3.12.
 
