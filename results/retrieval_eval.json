@@ -1,0 +1,991 @@
+{
+  "date": "2026-12-19",
+  "collection_size": 60,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "distance": "cosine",
+  "results": {
+    "3": {
+      "label_queries": {
+        "filtered": {
+          "mean_topic_coverage": 0.5,
+          "topics_left_out": {
+            "Behavior": 9,
+            "Life cycle and reproduction": 9,
+            "Ecological role and interesting facts": 6,
+            "Diet and feeding": 4,
+            "Habitat and distribution": 2
+          },
+          "mean_distance": 0.3307128489017487,
+          "per_label": [
+            {
+              "label": "Butterfly",
+              "record_ids": [
+                "KB-01-02",
+                "KB-01-06",
+                "KB-01-01"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.2617450753847758
+            },
+            {
+              "label": "Cat",
+              "record_ids": [
+                "KB-02-01",
+                "KB-02-03",
+                "KB-02-02"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.36311568816502887
+            },
+            {
+              "label": "Chicken",
+              "record_ids": [
+                "KB-03-01",
+                "KB-03-06",
+                "KB-03-03"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.34827136993408203
+            },
+            {
+              "label": "Cow",
+              "record_ids": [
+                "KB-04-04",
+                "KB-04-01",
+                "KB-04-02"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.34729790687561035
+            },
+            {
+              "label": "Dog",
+              "record_ids": [
+                "KB-05-01",
+                "KB-05-02",
+                "KB-05-03"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.40082889795303345
+            },
+            {
+              "label": "Elephant",
+              "record_ids": [
+                "KB-06-02",
+                "KB-06-03",
+                "KB-06-01"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.30924950043360394
+            },
+            {
+              "label": "Horse",
+              "record_ids": [
+                "KB-07-01",
+                "KB-07-06",
+                "KB-07-03"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.3242235978444417
+            },
+            {
+              "label": "Sheep",
+              "record_ids": [
+                "KB-08-02",
+                "KB-08-03",
+                "KB-08-01"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.31875550746917725
+            },
+            {
+              "label": "Spider",
+              "record_ids": [
+                "KB-09-02",
+                "KB-09-01",
+                "KB-09-06"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.3076748251914978
+            },
+            {
+              "label": "Squirrel",
+              "record_ids": [
+                "KB-10-05",
+                "KB-10-01",
+                "KB-10-02"
+              ],
+              "topic_coverage": 0.5,
+              "mean_distance": 0.32596611976623535
+            }
+          ]
+        },
+        "unfiltered": {
+          "mean_label_precision": 1.0,
+          "mean_distance": 0.3307128489017487,
+          "per_label": [
+            {
+              "label": "Butterfly",
+              "record_ids": [
+                "KB-01-02",
+                "KB-01-06",
+                "KB-01-01"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.2617450753847758
+            },
+            {
+              "label": "Cat",
+              "record_ids": [
+                "KB-02-01",
+                "KB-02-03",
+                "KB-02-02"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.36311568816502887
+            },
+            {
+              "label": "Chicken",
+              "record_ids": [
+                "KB-03-01",
+                "KB-03-06",
+                "KB-03-03"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.34827136993408203
+            },
+            {
+              "label": "Cow",
+              "record_ids": [
+                "KB-04-04",
+                "KB-04-01",
+                "KB-04-02"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.34729790687561035
+            },
+            {
+              "label": "Dog",
+              "record_ids": [
+                "KB-05-01",
+                "KB-05-02",
+                "KB-05-03"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.40082889795303345
+            },
+            {
+              "label": "Elephant",
+              "record_ids": [
+                "KB-06-02",
+                "KB-06-03",
+                "KB-06-01"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.30924950043360394
+            },
+            {
+              "label": "Horse",
+              "record_ids": [
+                "KB-07-01",
+                "KB-07-06",
+                "KB-07-03"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3242235978444417
+            },
+            {
+              "label": "Sheep",
+              "record_ids": [
+                "KB-08-02",
+                "KB-08-03",
+                "KB-08-01"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.31875550746917725
+            },
+            {
+              "label": "Spider",
+              "record_ids": [
+                "KB-09-02",
+                "KB-09-01",
+                "KB-09-06"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3076748251914978
+            },
+            {
+              "label": "Squirrel",
+              "record_ids": [
+                "KB-10-05",
+                "KB-10-01",
+                "KB-10-02"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.32596611976623535
+            }
+          ]
+        }
+      },
+      "questions": {
+        "hit_rate": 1.0,
+        "mrr": 0.8666666666666666,
+        "mean_label_precision": 0.6666666666666666,
+        "misses": [],
+        "per_question": [
+          {
+            "question": "Which insect has wings covered in tiny scales and antennae with enlarged tips?",
+            "expected": "KB-01-01",
+            "record_ids": [
+              "KB-01-01",
+              "KB-01-03",
+              "KB-01-04"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal goes through egg, caterpillar, chrysalis and adult stages?",
+            "expected": "KB-01-05",
+            "record_ids": [
+              "KB-01-05",
+              "KB-01-03",
+              "KB-09-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.6666666666666666
+          },
+          {
+            "question": "Which obligate carnivore needs nutrients from animal-based food?",
+            "expected": "KB-02-03",
+            "record_ids": [
+              "KB-02-03",
+              "KB-05-03",
+              "KB-03-03"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which pet has retractable claws, whiskers and excellent balance?",
+            "expected": "KB-02-01",
+            "record_ids": [
+              "KB-02-06",
+              "KB-02-01",
+              "KB-05-04"
+            ],
+            "rank": 2,
+            "label_precision": 0.6666666666666666
+          },
+          {
+            "question": "Which bird forms a pecking order and takes dust baths?",
+            "expected": "KB-03-04",
+            "record_ids": [
+              "KB-03-04",
+              "KB-03-01",
+              "KB-03-03"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "How many days does an embryo develop in the egg before hatching?",
+            "expected": "KB-03-05",
+            "record_ids": [
+              "KB-03-05",
+              "KB-01-05",
+              "KB-09-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which ruminant has a four-compartment stomach for digesting grass?",
+            "expected": "KB-04-03",
+            "record_ids": [
+              "KB-04-03",
+              "KB-08-03",
+              "KB-07-03"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which farm animal gives birth to a calf after about nine months?",
+            "expected": "KB-04-05",
+            "record_ids": [
+              "KB-04-05",
+              "KB-06-05",
+              "KB-08-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which animal related to wolves is used for search-and-rescue and detection?",
+            "expected": "KB-05-06",
+            "record_ids": [
+              "KB-05-01",
+              "KB-05-06",
+              "KB-05-04"
+            ],
+            "rank": 2,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which pet communicates by barking, whining and tail movement?",
+            "expected": "KB-05-04",
+            "record_ids": [
+              "KB-05-04",
+              "KB-02-04",
+              "KB-02-06"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which animal has a trunk used to smell, drink and grab objects?",
+            "expected": "KB-06-01",
+            "record_ids": [
+              "KB-06-03",
+              "KB-06-01",
+              "KB-04-03"
+            ],
+            "rank": 2,
+            "label_precision": 0.6666666666666666
+          },
+          {
+            "question": "Which mammal has a pregnancy of about 22 months?",
+            "expected": "KB-06-05",
+            "record_ids": [
+              "KB-06-05",
+              "KB-10-05",
+              "KB-04-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which hindgut fermenter digests fiber in the cecum and colon?",
+            "expected": "KB-07-03",
+            "record_ids": [
+              "KB-04-03",
+              "KB-08-03",
+              "KB-07-03"
+            ],
+            "rank": 3,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "What are a mare, a stallion and a foal?",
+            "expected": "KB-07-05",
+            "record_ids": [
+              "KB-07-05",
+              "KB-07-01",
+              "KB-07-04"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal is raised for wool that can be spun into textiles?",
+            "expected": "KB-08-06",
+            "record_ids": [
+              "KB-08-06",
+              "KB-08-01",
+              "KB-08-02"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal lives in flocks and communicates with bleats?",
+            "expected": "KB-08-04",
+            "record_ids": [
+              "KB-08-04",
+              "KB-04-04",
+              "KB-06-04"
+            ],
+            "rank": 1,
+            "label_precision": 0.3333333333333333
+          },
+          {
+            "question": "Which arachnid with eight legs is not an insect?",
+            "expected": "KB-09-01",
+            "record_ids": [
+              "KB-09-01",
+              "KB-09-06",
+              "KB-09-03"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "What is silk used for besides catching prey in webs?",
+            "expected": "KB-09-04",
+            "record_ids": [
+              "KB-09-04",
+              "KB-09-06",
+              "KB-09-03"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which rodent buries nuts and forgets some, helping trees grow?",
+            "expected": "KB-10-06",
+            "record_ids": [
+              "KB-10-03",
+              "KB-10-06",
+              "KB-10-01"
+            ],
+            "rank": 2,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal glides between trees using skin membranes?",
+            "expected": "KB-10-04",
+            "record_ids": [
+              "KB-10-04",
+              "KB-10-06",
+              "KB-06-06"
+            ],
+            "rank": 1,
+            "label_precision": 0.6666666666666666
+          }
+        ]
+      },
+      "seconds": 4.752
+    },
+    "5": {
+      "label_queries": {
+        "filtered": {
+          "mean_topic_coverage": 0.8333333333333334,
+          "topics_left_out": {
+            "Life cycle and reproduction": 4,
+            "Behavior": 3,
+            "Diet and feeding": 2,
+            "Ecological role and interesting facts": 1
+          },
+          "mean_distance": 0.35728598237037656,
+          "per_label": [
+            {
+              "label": "Butterfly",
+              "record_ids": [
+                "KB-01-02",
+                "KB-01-06",
+                "KB-01-01",
+                "KB-01-04",
+                "KB-01-05"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.2870330214500427
+            },
+            {
+              "label": "Cat",
+              "record_ids": [
+                "KB-02-01",
+                "KB-02-03",
+                "KB-02-02",
+                "KB-02-05",
+                "KB-02-04"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.3906004190444946
+            },
+            {
+              "label": "Chicken",
+              "record_ids": [
+                "KB-03-01",
+                "KB-03-06",
+                "KB-03-03",
+                "KB-03-02",
+                "KB-03-04"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.38413927555084226
+            },
+            {
+              "label": "Cow",
+              "record_ids": [
+                "KB-04-04",
+                "KB-04-01",
+                "KB-04-02",
+                "KB-04-06",
+                "KB-04-05"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.37382174730300904
+            },
+            {
+              "label": "Dog",
+              "record_ids": [
+                "KB-05-01",
+                "KB-05-02",
+                "KB-05-03",
+                "KB-05-04",
+                "KB-05-06"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.41793166399002074
+            },
+            {
+              "label": "Elephant",
+              "record_ids": [
+                "KB-06-02",
+                "KB-06-03",
+                "KB-06-01",
+                "KB-06-06",
+                "KB-06-04"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.34875973463058474
+            },
+            {
+              "label": "Horse",
+              "record_ids": [
+                "KB-07-01",
+                "KB-07-06",
+                "KB-07-03",
+                "KB-07-04",
+                "KB-07-02"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.3496074914932251
+            },
+            {
+              "label": "Sheep",
+              "record_ids": [
+                "KB-08-02",
+                "KB-08-03",
+                "KB-08-01",
+                "KB-08-05",
+                "KB-08-06"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.3455349326133728
+            },
+            {
+              "label": "Spider",
+              "record_ids": [
+                "KB-09-02",
+                "KB-09-01",
+                "KB-09-06",
+                "KB-09-03",
+                "KB-09-05"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.33680965900421145
+            },
+            {
+              "label": "Squirrel",
+              "record_ids": [
+                "KB-10-05",
+                "KB-10-01",
+                "KB-10-02",
+                "KB-10-03",
+                "KB-10-06"
+              ],
+              "topic_coverage": 0.8333333333333334,
+              "mean_distance": 0.3386218786239624
+            }
+          ]
+        },
+        "unfiltered": {
+          "mean_label_precision": 1.0,
+          "mean_distance": 0.35728598237037656,
+          "per_label": [
+            {
+              "label": "Butterfly",
+              "record_ids": [
+                "KB-01-02",
+                "KB-01-06",
+                "KB-01-01",
+                "KB-01-04",
+                "KB-01-05"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.2870330214500427
+            },
+            {
+              "label": "Cat",
+              "record_ids": [
+                "KB-02-01",
+                "KB-02-03",
+                "KB-02-02",
+                "KB-02-05",
+                "KB-02-04"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3906004190444946
+            },
+            {
+              "label": "Chicken",
+              "record_ids": [
+                "KB-03-01",
+                "KB-03-06",
+                "KB-03-03",
+                "KB-03-02",
+                "KB-03-04"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.38413927555084226
+            },
+            {
+              "label": "Cow",
+              "record_ids": [
+                "KB-04-04",
+                "KB-04-01",
+                "KB-04-02",
+                "KB-04-06",
+                "KB-04-05"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.37382174730300904
+            },
+            {
+              "label": "Dog",
+              "record_ids": [
+                "KB-05-01",
+                "KB-05-02",
+                "KB-05-03",
+                "KB-05-04",
+                "KB-05-06"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.41793166399002074
+            },
+            {
+              "label": "Elephant",
+              "record_ids": [
+                "KB-06-02",
+                "KB-06-03",
+                "KB-06-01",
+                "KB-06-06",
+                "KB-06-04"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.34875973463058474
+            },
+            {
+              "label": "Horse",
+              "record_ids": [
+                "KB-07-01",
+                "KB-07-06",
+                "KB-07-03",
+                "KB-07-04",
+                "KB-07-02"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3496074914932251
+            },
+            {
+              "label": "Sheep",
+              "record_ids": [
+                "KB-08-02",
+                "KB-08-03",
+                "KB-08-01",
+                "KB-08-05",
+                "KB-08-06"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3455349326133728
+            },
+            {
+              "label": "Spider",
+              "record_ids": [
+                "KB-09-02",
+                "KB-09-01",
+                "KB-09-06",
+                "KB-09-03",
+                "KB-09-05"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.33680965900421145
+            },
+            {
+              "label": "Squirrel",
+              "record_ids": [
+                "KB-10-05",
+                "KB-10-01",
+                "KB-10-02",
+                "KB-10-03",
+                "KB-10-06"
+              ],
+              "label_precision": 1.0,
+              "mean_distance": 0.3386218786239624
+            }
+          ]
+        }
+      },
+      "questions": {
+        "hit_rate": 1.0,
+        "mrr": 0.8666666666666666,
+        "mean_label_precision": 0.58,
+        "misses": [],
+        "per_question": [
+          {
+            "question": "Which insect has wings covered in tiny scales and antennae with enlarged tips?",
+            "expected": "KB-01-01",
+            "record_ids": [
+              "KB-01-01",
+              "KB-01-03",
+              "KB-01-04",
+              "KB-01-05",
+              "KB-01-06"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal goes through egg, caterpillar, chrysalis and adult stages?",
+            "expected": "KB-01-05",
+            "record_ids": [
+              "KB-01-05",
+              "KB-01-03",
+              "KB-09-05",
+              "KB-01-06",
+              "KB-01-04"
+            ],
+            "rank": 1,
+            "label_precision": 0.8
+          },
+          {
+            "question": "Which obligate carnivore needs nutrients from animal-based food?",
+            "expected": "KB-02-03",
+            "record_ids": [
+              "KB-02-03",
+              "KB-05-03",
+              "KB-03-03",
+              "KB-07-03",
+              "KB-08-03"
+            ],
+            "rank": 1,
+            "label_precision": 0.2
+          },
+          {
+            "question": "Which pet has retractable claws, whiskers and excellent balance?",
+            "expected": "KB-02-01",
+            "record_ids": [
+              "KB-02-06",
+              "KB-02-01",
+              "KB-05-04",
+              "KB-02-04",
+              "KB-05-01"
+            ],
+            "rank": 2,
+            "label_precision": 0.6
+          },
+          {
+            "question": "Which bird forms a pecking order and takes dust baths?",
+            "expected": "KB-03-04",
+            "record_ids": [
+              "KB-03-04",
+              "KB-03-01",
+              "KB-03-03",
+              "KB-03-06",
+              "KB-10-06"
+            ],
+            "rank": 1,
+            "label_precision": 0.8
+          },
+          {
+            "question": "How many days does an embryo develop in the egg before hatching?",
+            "expected": "KB-03-05",
+            "record_ids": [
+              "KB-03-05",
+              "KB-01-05",
+              "KB-09-05",
+              "KB-07-05",
+              "KB-04-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.2
+          },
+          {
+            "question": "Which ruminant has a four-compartment stomach for digesting grass?",
+            "expected": "KB-04-03",
+            "record_ids": [
+              "KB-04-03",
+              "KB-08-03",
+              "KB-07-03",
+              "KB-06-03",
+              "KB-04-06"
+            ],
+            "rank": 1,
+            "label_precision": 0.4
+          },
+          {
+            "question": "Which farm animal gives birth to a calf after about nine months?",
+            "expected": "KB-04-05",
+            "record_ids": [
+              "KB-04-05",
+              "KB-06-05",
+              "KB-08-05",
+              "KB-07-05",
+              "KB-04-02"
+            ],
+            "rank": 1,
+            "label_precision": 0.4
+          },
+          {
+            "question": "Which animal related to wolves is used for search-and-rescue and detection?",
+            "expected": "KB-05-06",
+            "record_ids": [
+              "KB-05-01",
+              "KB-05-06",
+              "KB-05-04",
+              "KB-02-06",
+              "KB-05-02"
+            ],
+            "rank": 2,
+            "label_precision": 0.8
+          },
+          {
+            "question": "Which pet communicates by barking, whining and tail movement?",
+            "expected": "KB-05-04",
+            "record_ids": [
+              "KB-05-04",
+              "KB-02-04",
+              "KB-02-06",
+              "KB-05-06",
+              "KB-07-04"
+            ],
+            "rank": 1,
+            "label_precision": 0.4
+          },
+          {
+            "question": "Which animal has a trunk used to smell, drink and grab objects?",
+            "expected": "KB-06-01",
+            "record_ids": [
+              "KB-06-03",
+              "KB-06-01",
+              "KB-04-03",
+              "KB-05-06",
+              "KB-10-04"
+            ],
+            "rank": 2,
+            "label_precision": 0.4
+          },
+          {
+            "question": "Which mammal has a pregnancy of about 22 months?",
+            "expected": "KB-06-05",
+            "record_ids": [
+              "KB-06-05",
+              "KB-10-05",
+              "KB-04-05",
+              "KB-08-05",
+              "KB-07-05"
+            ],
+            "rank": 1,
+            "label_precision": 0.2
+          },
+          {
+            "question": "Which hindgut fermenter digests fiber in the cecum and colon?",
+            "expected": "KB-07-03",
+            "record_ids": [
+              "KB-04-03",
+              "KB-08-03",
+              "KB-07-03",
+              "KB-01-03",
+              "KB-06-03"
+            ],
+            "rank": 3,
+            "label_precision": 0.2
+          },
+          {
+            "question": "What are a mare, a stallion and a foal?",
+            "expected": "KB-07-05",
+            "record_ids": [
+              "KB-07-05",
+              "KB-07-01",
+              "KB-07-04",
+              "KB-07-03",
+              "KB-07-06"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal is raised for wool that can be spun into textiles?",
+            "expected": "KB-08-06",
+            "record_ids": [
+              "KB-08-06",
+              "KB-08-01",
+              "KB-08-02",
+              "KB-08-03",
+              "KB-08-05"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "Which animal lives in flocks and communicates with bleats?",
+            "expected": "KB-08-04",
+            "record_ids": [
+              "KB-08-04",
+              "KB-04-04",
+              "KB-06-04",
+              "KB-07-04",
+              "KB-03-04"
+            ],
+            "rank": 1,
+            "label_precision": 0.2
+          },
+          {
+            "question": "Which arachnid with eight legs is not an insect?",
+            "expected": "KB-09-01",
+            "record_ids": [
+              "KB-09-01",
+              "KB-09-06",
+              "KB-09-03",
+              "KB-09-02",
+              "KB-09-05"
+            ],
+            "rank": 1,
+            "label_precision": 1.0
+          },
+          {
+            "question": "What is silk used for besides catching prey in webs?",
+            "expected": "KB-09-04",
+            "record_ids": [
+              "KB-09-04",
+              "KB-09-06",
+              "KB-09-03",
+              "KB-09-05",
+              "KB-08-06"
+            ],
+            "rank": 1,
+            "label_precision": 0.8
+          },
+          {
+            "question": "Which rodent buries nuts and forgets some, helping trees grow?",
+            "expected": "KB-10-06",
+            "record_ids": [
+              "KB-10-03",
+              "KB-10-06",
+              "KB-10-01",
+              "KB-06-03",
+              "KB-08-03"
+            ],
+            "rank": 2,
+            "label_precision": 0.6
+          },
+          {
+            "question": "Which animal glides between trees using skin membranes?",
+            "expected": "KB-10-04",
+            "record_ids": [
+              "KB-10-04",
+              "KB-10-06",
+              "KB-06-06",
+              "KB-10-01",
+              "KB-01-04"
+            ],
+            "rank": 1,
+            "label_precision": 0.6
+          }
+        ]
+      },
+      "seconds": 0.249
+    }
+  }
+}
