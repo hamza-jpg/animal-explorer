@@ -1,0 +1,54 @@
+{
+  "dataset": "Rapidata/Animals-10",
+  "seed": 42,
+  "ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "sizes": {
+    "train": 16487,
+    "val": 3533,
+    "test": 3534
+  },
+  "class_counts": {
+    "train": {
+      "Butterfly": 1122,
+      "Cat": 839,
+      "Chicken": 2095,
+      "Cow": 1258,
+      "Dog": 3368,
+      "Elephant": 726,
+      "Horse": 1818,
+      "Sheep": 963,
+      "Spider": 3038,
+      "Squirrel": 1260
+    },
+    "val": {
+      "Butterfly": 240,
+      "Cat": 180,
+      "Chicken": 449,
+      "Cow": 269,
+      "Dog": 721,
+      "Elephant": 156,
+      "Horse": 390,
+      "Sheep": 207,
+      "Spider": 651,
+      "Squirrel": 270
+    },
+    "test": {
+      "Butterfly": 241,
+      "Cat": 180,
+      "Chicken": 449,
+      "Cow": 270,
+      "Dog": 722,
+      "Elephant": 155,
+      "Horse": 390,
+      "Sheep": 206,
+      "Spider": 651,
+      "Squirrel": 270
+    }
+  },
+  "revision": "6f5ed536105b1cc2492e113f34983ee4ef6fb9a5",
+  "rows": 23554
+}
