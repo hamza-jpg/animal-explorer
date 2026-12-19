@@ -70,11 +70,25 @@ def test_score_comparison_uses_the_saved_epoch(tmp_path):
         "3,0.2,0.95,0.5,0.86,0.85,1,False\n"
     )
     test = {"loss": 0.35, "accuracy": 0.87, "macro_f1": 0.86}
-    comparison = evaluate.score_comparison(history, test)
-    assert comparison["epoch"] == 2  # last "best" row, not the last row
+    comparison = evaluate.score_comparison(history, test, epoch=2)
+    assert comparison["epoch"] == 2  # the checkpoint's epoch, not the last row
     assert comparison["train"]["accuracy"] == 0.90 and comparison["val"]["macro_f1"] == 0.87
     assert comparison["test"] == test
-    assert evaluate.score_comparison(tmp_path / "missing.csv", test) is None
+    assert evaluate.score_comparison(history, test, epoch=1)["epoch"] == 1
+
+
+def test_score_comparison_refuses_a_log_from_another_run(tmp_path):
+    history = tmp_path / "history.csv"
+    history.write_text(
+        "epoch,train_loss,train_accuracy,val_loss,val_accuracy,val_macro_f1,seconds,best\n"
+        "1,0.5,0.80,0.4,0.85,0.84,1,True\n"
+        "2,0.3,0.90,0.5,0.80,0.80,1,False\n"
+    )
+    test = {"loss": 0.35, "accuracy": 0.87, "macro_f1": 0.86}
+    assert evaluate.score_comparison(history, test, epoch=2) is None  # epoch 2 was not saved
+    assert evaluate.score_comparison(history, test, epoch=7) is None  # not in this log
+    assert evaluate.score_comparison(history, test, epoch=None) is None
+    assert evaluate.score_comparison(tmp_path / "missing.csv", test, epoch=1) is None
 
 
 def test_confusion_matrix_and_tables_are_written(tmp_path):
@@ -155,6 +169,29 @@ def test_test_loader_reads_every_test_row_in_order_and_nothing_else(split, fake_
     assert fake_dataset.read == test_rows
     names = [type(t).__name__ for t in loader.dataset.transform.transforms]
     assert not any(n.startswith("Random") or n == "ColorJitter" for n in names)
+
+
+def test_smoke_limit_cannot_cover_the_whole_test_split(split, fake_dataset):
+    assert len(evaluate.make_test_loader(split, fake_dataset, limit=3).dataset) == 3
+    with pytest.raises(ValueError, match="too big"):
+        evaluate.make_test_loader(split, fake_dataset, limit=4)  # 30 test rows -> max 3
+
+
+def test_a_crash_before_the_end_does_not_lock_the_test_set(
+    split, fake_dataset, checkpoint, tmp_path, monkeypatch
+):
+    paths = _paths(tmp_path)
+    kwargs = {"device": "cpu", "split": split, "hf_dataset": fake_dataset, "paths": paths}
+
+    def broken_plot(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(evaluate, "plot_confusion_matrix", broken_plot)
+    with pytest.raises(RuntimeError):
+        evaluate.evaluate(checkpoint, **kwargs)
+    assert not paths["metrics"].exists()
+    monkeypatch.undo()
+    assert evaluate.evaluate(checkpoint, **kwargs)["images"] == 30  # no --force needed
 
 
 def test_evaluate_writes_every_result_and_logs_the_run(split, fake_dataset, checkpoint, tmp_path):

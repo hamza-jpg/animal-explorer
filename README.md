@@ -266,7 +266,12 @@ other file in `src/` does). If `results/test_metrics.json` already exists it
 refuses to run again unless `--force` is given, so the test set cannot quietly
 become a second validation set. `--force` is meant only for scoring a newly
 trained model. `--limit N` does a quick smoke run on N test images and writes
-`smoke_*` files instead.
+`smoke_*` files instead; N may be at most a tenth of the test split, so a
+smoke run cannot be a hidden second full evaluation. `results/test_metrics.json`
+is written last, so a run that crashes halfway does not lock the test set. The
+train / validation numbers are read from the training log for the
+checkpoint's own epoch only; if that epoch is not in the log the comparison is
+left out rather than mixing in another run.
 
 ### Test results
 
@@ -326,7 +331,8 @@ quiz on photos it never studied, but we *did* use it to pick epoch 6 out of 8,
 so it is very slightly flattering: we kept the best of 8 tries. **Test** is
 the real exam: photos it never studied *and* that played no part in any
 choice, so it is the honest estimate of how the model does on new photos. Test
-and validation are within 0.2 points of each other, which says the model was
+and validation are almost the same (accuracy 96.55% vs 96.60%, macro F1 0.960
+vs 0.961), which says the model was
 not tuned to the validation photos and that the 1.9-point gap from training is
 ordinary, mild overfitting, not a problem.
 
@@ -335,13 +341,14 @@ ordinary, mild overfitting, not a problem.
 `tests/test_evaluate.py` checks the metrics against a small example worked out
 by hand (accuracy, per-class and macro precision / recall / F1, confusion
 matrix), that an animal the model never predicts gets 0 instead of an error,
-the order of the top mix-ups, that the comparison reads the saved epoch and
-not the last one, that the plot is a real PNG, that smoke runs write separate
+the order of the top mix-ups, that the comparison reads the checkpoint's own epoch and
+refuses a log from another run, that the plot is a real PNG, that smoke runs write separate
 files and that only `evaluate.py` unlocks the test split. With a random-weight
 model and a fake dataset that fails if any non-test row is read, it checks
 that the test loader reads every test row once and in order with no
 augmentation, that `evaluate()` writes every file and log line, that a second
-run is refused without `--force`, and that batch evaluation agrees with
+run is refused without `--force`, that a crash halfway does not lock the test
+set, that a smoke `--limit` cannot cover the whole test split, and that batch evaluation agrees with
 `classify.predict` for one image.
 
 ## Acknowledgements

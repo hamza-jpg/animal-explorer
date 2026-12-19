@@ -99,19 +99,26 @@ def top_confusions(matrix, classes=CLASSES, n: int = 5) -> list[dict]:
     return sorted(pairs, key=lambda d: (-d["count"], d["true"], d["predicted"]))[:n]
 
 
-def score_comparison(history_path: Path, test: dict) -> dict | None:
-    """Train vs validation vs test numbers for the saved (best) epoch.
+def score_comparison(history_path: Path, test: dict, epoch: int | None) -> dict | None:
+    """Train vs validation vs test numbers for the checkpoint's epoch.
 
     The train and validation numbers come from the training log
-    (results/training_history.csv); returns ``None`` if that file is missing.
+    (results/training_history.csv). Returns ``None`` (with a warning) if that
+    file is missing or has no saved-best row for ``epoch``, so numbers from a
+    different training run are never mixed in.
     """
     import pandas as pd
 
     history_path = Path(history_path)
-    if not history_path.exists():
+    if epoch is None or not history_path.exists():
+        print(f"warning: no train/val comparison ({history_path} or checkpoint epoch missing)")
         return None
     history = pd.read_csv(history_path)
-    best = history.loc[history["best"].astype(bool)].iloc[-1]  # the epoch that was saved
+    rows = history.loc[(history["epoch"] == epoch) & history["best"].astype(bool)]
+    if rows.empty:
+        print(f"warning: {history_path} has no saved-best epoch {epoch}; skipping comparison")
+        return None
+    best = rows.iloc[-1]
     return {
         "epoch": int(best["epoch"]),
         "train": {"loss": float(best["train_loss"]), "accuracy": float(best["train_accuracy"])},
@@ -212,10 +219,14 @@ def save_mistakes(rows, y_true, y_pred, confidences, path: Path = MISTAKES_PATH)
 # --- Running the model over the test split ------------------------------------
 
 
-def make_test_loader(split, hf_dataset, batch_size=BATCH_SIZE, limit=None, num_workers=0):
+def make_test_loader(
+    split, hf_dataset, batch_size=BATCH_SIZE, limit=None, num_workers=0, image_size=None
+):
     """DataLoader over the test rows only, in order, with no augmentation.
 
-    ``limit`` keeps N evenly spaced test rows, for quick smoke runs.
+    ``limit`` keeps N evenly spaced test rows, for quick smoke runs. It may be
+    at most a tenth of the test split, so a "smoke run" cannot be a hidden
+    second full evaluation.
     """
     from torch.utils.data import DataLoader
 
@@ -225,9 +236,15 @@ def make_test_loader(split, hf_dataset, batch_size=BATCH_SIZE, limit=None, num_w
 
     rows = split_indices(split, "test", allow_test=True)  # the one place this is allowed
     if limit:
+        if limit > max(1, len(rows) // 10):
+            raise ValueError(
+                f"--limit {limit} is too big: smoke runs may use at most "
+                f"{max(1, len(rows) // 10)} of the {len(rows)} test images"
+            )
         rows = rows[:: max(1, len(rows) // limit)][:limit]
     label_of = dict(zip(split["index"], split["label"], strict=True))
-    dataset = AnimalsSubset(hf_dataset, rows, [label_of[r] for r in rows], eval_transform())
+    transform = eval_transform(image_size) if image_size else eval_transform()
+    dataset = AnimalsSubset(hf_dataset, rows, [label_of[r] for r in rows], transform)
     return DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
 
 
@@ -312,7 +329,13 @@ def evaluate(
     model, checkpoint = load_checkpoint(checkpoint_path, device=device)
     if tuple(checkpoint["classes"]) != tuple(CLASSES):
         raise ValueError(f"checkpoint classes {checkpoint['classes']} differ from config.CLASSES")
-    loader = make_test_loader(split, hf_dataset, limit=limit, num_workers=NUM_WORKERS)
+    loader = make_test_loader(
+        split,
+        hf_dataset,
+        limit=limit,
+        num_workers=NUM_WORKERS,
+        image_size=checkpoint.get("image_size"),
+    )
     print(f"device {device}: scoring {len(loader.dataset)} test images")
     started = datetime.now(UTC)
     out = predict_loader(model, loader, device)
@@ -332,10 +355,8 @@ def evaluate(
         "device": device,
         "seconds": round((datetime.now(UTC) - started).total_seconds(), 1),
         **metrics,
-        "comparison": score_comparison(history_path, metrics),
+        "comparison": score_comparison(history_path, metrics, checkpoint.get("epoch")),
     }
-    paths["metrics"].parent.mkdir(parents=True, exist_ok=True)
-    paths["metrics"].write_text(json.dumps(record, indent=2) + "\n")
     save_per_class(metrics, paths["per_class"])
     plot_confusion_matrix(metrics["confusion_matrix"], path=paths["confusion"])
     save_mistakes(
@@ -344,6 +365,10 @@ def evaluate(
     from train import log_experiment
 
     log_experiment({k: v for k, v in record.items() if k != "confusion_matrix"}, paths["log"])
+    # Written last: this file is what the run-once guard looks for, so a run that
+    # crashes halfway does not lock the test set without leaving all results.
+    paths["metrics"].parent.mkdir(parents=True, exist_ok=True)
+    paths["metrics"].write_text(json.dumps(record, indent=2) + "\n")
     print(
         f"test accuracy {metrics['accuracy']:.4f}  "
         f"macro precision {metrics['macro_precision']:.4f}  "
