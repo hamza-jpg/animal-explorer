@@ -1,15 +1,17 @@
-torch
-torchvision
-numpy
-pandas
-scikit-learn
-matplotlib
-pillow
-datasets
-chromadb
-sentence-transformers
-langgraph
-langsmith
-python-dotenv
+# Pinned for reproducibility. CI installs the CPU build of torch/torchvision
+# first (same versions), then this file.
+torch==2.14.1
+torchvision==0.29.2
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+matplotlib==3.11.2
+pillow==13.0.0
+datasets==5.2.0
+chromadb==1.5.9
+sentence-transformers==6.3.0
+langgraph==1.3.5
+langsmith==0.18.0
+python-dotenv==1.2.4
 # Optional UI
 # gradio
