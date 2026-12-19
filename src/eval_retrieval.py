@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 
 from config import CLASSES, RESULTS_DIR
 
@@ -65,6 +66,22 @@ def mean(values) -> float:
     return sum(values) / len(values) if values else 0.0
 
 
+TOPIC_BY_CARD = {
+    "01": "Identification",
+    "02": "Habitat and distribution",
+    "03": "Diet and feeding",
+    "04": "Behavior",
+    "05": "Life cycle and reproduction",
+    "06": "Ecological role and interesting facts",
+}
+
+
+def topics_of(label: str) -> dict:
+    """record_id -> topic for one animal's six cards (KB-AA-TT numbering)."""
+    animal = f"{CLASSES.index(label) + 1:02d}"
+    return {f"KB-{animal}-{card}": topic for card, topic in TOPIC_BY_CARD.items()}
+
+
 def score_label_queries(search_fn, top_k: int) -> dict:
     """``search_fn(label_or_query, top_k, filter_by_label)`` -> passages."""
     filtered, unfiltered = [], []
@@ -87,9 +104,17 @@ def score_label_queries(search_fn, top_k: int) -> dict:
                 "mean_distance": mean(p["distance"] for p in hits),
             }
         )
+    left_out = Counter()
+    for label, row in zip(CLASSES, filtered, strict=True):
+        got = set(row["record_ids"])
+        left_out.update(t for rid, t in topics_of(label).items() if rid not in got)
     return {
         "filtered": {
+            # Each animal has 6 cards with 6 different topics, so a filtered
+            # top-k always covers k of 6: this follows from the data. Which
+            # topics are left out is the measured part.
             "mean_topic_coverage": mean(r["topic_coverage"] for r in filtered),
+            "topics_left_out": dict(left_out.most_common()),
             "mean_distance": mean(r["mean_distance"] for r in filtered),
             "per_label": filtered,
         },
@@ -144,7 +169,7 @@ def to_markdown(results: dict) -> str:
     ]
     rows = [
         (
-            "Label query, filtered: topics covered (of 6)",
+            "Label query, filtered: topics covered (of 6, = k by design)",
             lambda r: r["label_queries"]["filtered"]["mean_topic_coverage"] * 6,
         ),
         (
@@ -185,6 +210,7 @@ def main() -> None:
     print(table)
     for k, r in results.items():
         print(f"top-k {k} missed: {r['questions']['misses']}")
+        print(f"top-k {k} topics left out: {r['label_queries']['filtered']['topics_left_out']}")
 
 
 if __name__ == "__main__":

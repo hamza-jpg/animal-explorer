@@ -24,7 +24,9 @@ import argparse
 from functools import lru_cache
 from pathlib import Path
 
-from config import CHROMA_COLLECTION, CHROMA_DIR, CLASSES, TOP_K
+from config import CHROMA_COLLECTION, CHROMA_DIR, CLASSES, EMBEDDING_MODEL, TOP_K
+
+SOURCE_SEPARATOR = " | "  # same as build_vector_db.SOURCE_SEPARATOR (checked by a test)
 
 QUERY_TOPICS = (
     "identification and physical characteristics",
@@ -42,8 +44,8 @@ def build_query(animal_label: str) -> str:
 
 
 @lru_cache(maxsize=4)
-def _cached_collection(persist_dir: str, name: str):
-    from build_vector_db import default_embedding_function, get_client
+def _cached_collection(persist_dir: str, name: str, expected_model: str | None):
+    from build_vector_db import get_client
 
     client = get_client(Path(persist_dir))
     if name not in [c.name for c in client.list_collections()]:
@@ -51,12 +53,29 @@ def _cached_collection(persist_dir: str, name: str):
             f"no ChromaDB collection {name!r} in {persist_dir}. "
             "Build it first with `python src/build_vector_db.py`."
         )
-    return client.get_collection(name, embedding_function=default_embedding_function())
+    # No embedding function is passed: ChromaDB re-creates the one saved with
+    # the collection, so questions are embedded exactly like the cards were.
+    collection = client.get_collection(name)
+    stored_model = (collection.metadata or {}).get("embedding_model")
+    if expected_model and stored_model != expected_model:
+        raise ValueError(
+            f"collection {name!r} was built with {stored_model!r}, but EMBEDDING_MODEL is "
+            f"{expected_model!r}. Rebuild it with `python src/build_vector_db.py`."
+        )
+    return collection
 
 
-def get_collection(persist_dir: Path = CHROMA_DIR, name: str = CHROMA_COLLECTION):
-    """Open the saved collection (no rebuilding); it is opened once and reused."""
-    return _cached_collection(str(persist_dir), name)
+def get_collection(
+    persist_dir: Path = CHROMA_DIR,
+    name: str = CHROMA_COLLECTION,
+    expected_model: str | None = EMBEDDING_MODEL,
+):
+    """Open the saved collection (no rebuilding); it is opened once and reused.
+
+    ``build_vector_db.build`` clears this cache, so a rebuild in the same
+    process is picked up.
+    """
+    return _cached_collection(str(persist_dir), name, expected_model)
 
 
 def search(
@@ -90,13 +109,19 @@ def search(
                 "animal_label": meta["animal_label"],
                 "topic": meta["topic"],
                 "text": text,
-                "sources": [s for s in meta.get("sources", "").split(" | ") if s],
+                "sources": [s for s in meta.get("sources", "").split(SOURCE_SEPARATOR) if s],
                 "source_document": meta.get("source_document", ""),
                 "distance": float(distance),
                 "similarity": 1.0 - float(distance),
             }
         )
     return passages
+
+
+def _as_class(text: str) -> str | None:
+    """The class name if ``text`` is one, ignoring case and spaces ("elephant" -> "Elephant")."""
+    by_lower = {c.lower(): c for c in CLASSES}
+    return by_lower.get(text.strip().lower())
 
 
 def retrieve(
@@ -107,12 +132,12 @@ def retrieve(
 ) -> list[dict]:
     """Search with a predicted class name or with any question.
 
-    A class name (one of ``config.CLASSES``) becomes :func:`build_query` and,
+    A class name (one of ``config.CLASSES``, any letter case) becomes :func:`build_query` and,
     with ``filter_by_label``, only that animal's passages are searched.
     Anything else is used as the question as it is, over all passages.
     """
-    if label_or_query in CLASSES:
-        label = label_or_query
+    label = _as_class(label_or_query)
+    if label:
         return search(
             build_query(label),
             top_k=top_k,

@@ -11,7 +11,7 @@ Only ``knowledge_base/animal_explorer_knowledge_base.jsonl`` is read. The TXT
 and PDF files hold the same cards, and indexing them too would store every
 card two or three times.
 
-    python src/build_vector_db.py            # builds chroma_db/ (~10 s after the model download)
+    python src/build_vector_db.py            # builds chroma_db/ (~20 s on a CPU)
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import argparse
 import json
 from pathlib import Path
 
-from config import CHROMA_COLLECTION, CHROMA_DIR, CLASSES, EMBEDDING_MODEL, KB_PATH
+from config import CHROMA_COLLECTION, CHROMA_DIR, CLASSES, EMBEDDING_MODEL, KB_PATH, SEED
 
 REQUIRED_FIELDS = ("record_id", "animal_label", "topic", "text", "sources", "source_document")
 SOURCE_SEPARATOR = " | "  # ChromaDB metadata values must be plain strings or numbers
@@ -92,6 +92,9 @@ def build(
     An old collection with the same name is deleted first, so running this
     twice gives the same 60 passages, never 120.
     """
+    import retrieve  # its cache may hold a handle to the collection we replace
+
+    retrieve._cached_collection.cache_clear()
     records = load_records(kb_path)
     embedding_function = embedding_function or default_embedding_function()
     client = get_client(persist_dir)
@@ -104,6 +107,8 @@ def build(
             "hnsw:space": DISTANCE_SPACE,
             "source_file": Path(kb_path).name,
             "embedding_model": getattr(embedding_function, "model_name", "custom"),
+            "seed": SEED,  # nothing here is random; recorded for the experiment log
+            "kb_version": records[0]["source_document"],
         },
     )
     collection.add(

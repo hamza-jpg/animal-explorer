@@ -8,7 +8,14 @@
       "label_queries": {
         "filtered": {
           "mean_topic_coverage": 0.5,
-          "mean_distance": 0.3307128588358561,
+          "topics_left_out": {
+            "Behavior": 9,
+            "Life cycle and reproduction": 9,
+            "Ecological role and interesting facts": 6,
+            "Diet and feeding": 4,
+            "Habitat and distribution": 2
+          },
+          "mean_distance": 0.3307128489017487,
           "per_label": [
             {
               "label": "Butterfly",
@@ -18,7 +25,7 @@
                 "KB-01-01"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.26174519459406537
+              "mean_distance": 0.2617450753847758
             },
             {
               "label": "Cat",
@@ -28,7 +35,7 @@
                 "KB-02-02"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.36311570803324383
+              "mean_distance": 0.36311568816502887
             },
             {
               "label": "Chicken",
@@ -38,7 +45,7 @@
                 "KB-03-03"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.34827138980229694
+              "mean_distance": 0.34827136993408203
             },
             {
               "label": "Cow",
@@ -48,7 +55,7 @@
                 "KB-04-02"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.3472979466120402
+              "mean_distance": 0.34729790687561035
             },
             {
               "label": "Dog",
@@ -58,7 +65,7 @@
                 "KB-05-03"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.40082881848017377
+              "mean_distance": 0.40082889795303345
             },
             {
               "label": "Elephant",
@@ -68,7 +75,7 @@
                 "KB-06-01"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.3092494209607442
+              "mean_distance": 0.30924950043360394
             },
             {
               "label": "Horse",
@@ -78,7 +85,7 @@
                 "KB-07-03"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.3242236375808716
+              "mean_distance": 0.3242235978444417
             },
             {
               "label": "Sheep",
@@ -98,7 +105,7 @@
                 "KB-09-06"
               ],
               "topic_coverage": 0.5,
-              "mean_distance": 0.3076748450597127
+              "mean_distance": 0.3076748251914978
             },
             {
               "label": "Squirrel",
@@ -114,7 +121,7 @@
         },
         "unfiltered": {
           "mean_label_precision": 1.0,
-          "mean_distance": 0.3307128588358561,
+          "mean_distance": 0.3307128489017487,
           "per_label": [
             {
               "label": "Butterfly",
@@ -124,7 +131,7 @@
                 "KB-01-01"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.26174519459406537
+              "mean_distance": 0.2617450753847758
             },
             {
               "label": "Cat",
@@ -134,7 +141,7 @@
                 "KB-02-02"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.36311570803324383
+              "mean_distance": 0.36311568816502887
             },
             {
               "label": "Chicken",
@@ -144,7 +151,7 @@
                 "KB-03-03"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.34827138980229694
+              "mean_distance": 0.34827136993408203
             },
             {
               "label": "Cow",
@@ -154,7 +161,7 @@
                 "KB-04-02"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3472979466120402
+              "mean_distance": 0.34729790687561035
             },
             {
               "label": "Dog",
@@ -164,7 +171,7 @@
                 "KB-05-03"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.40082881848017377
+              "mean_distance": 0.40082889795303345
             },
             {
               "label": "Elephant",
@@ -174,7 +181,7 @@
                 "KB-06-01"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3092494209607442
+              "mean_distance": 0.30924950043360394
             },
             {
               "label": "Horse",
@@ -184,7 +191,7 @@
                 "KB-07-03"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3242236375808716
+              "mean_distance": 0.3242235978444417
             },
             {
               "label": "Sheep",
@@ -204,7 +211,7 @@
                 "KB-09-06"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3076748450597127
+              "mean_distance": 0.3076748251914978
             },
             {
               "label": "Squirrel",
@@ -447,13 +454,19 @@
           }
         ]
       },
-      "seconds": 0.301
+      "seconds": 4.752
     },
     "5": {
       "label_queries": {
         "filtered": {
           "mean_topic_coverage": 0.8333333333333334,
-          "mean_distance": 0.3572860085964203,
+          "topics_left_out": {
+            "Life cycle and reproduction": 4,
+            "Behavior": 3,
+            "Diet and feeding": 2,
+            "Ecological role and interesting facts": 1
+          },
+          "mean_distance": 0.35728598237037656,
           "per_label": [
             {
               "label": "Butterfly",
@@ -465,7 +478,7 @@
                 "KB-01-05"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.28703310489654543
+              "mean_distance": 0.2870330214500427
             },
             {
               "label": "Cat",
@@ -477,7 +490,7 @@
                 "KB-02-04"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.3906005144119263
+              "mean_distance": 0.3906004190444946
             },
             {
               "label": "Chicken",
@@ -489,7 +502,7 @@
                 "KB-03-04"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.38413937091827394
+              "mean_distance": 0.38413927555084226
             },
             {
               "label": "Cow",
@@ -501,7 +514,7 @@
                 "KB-04-05"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.3738217830657959
+              "mean_distance": 0.37382174730300904
             },
             {
               "label": "Dog",
@@ -513,7 +526,7 @@
                 "KB-05-06"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.417931592464447
+              "mean_distance": 0.41793166399002074
             },
             {
               "label": "Elephant",
@@ -525,7 +538,7 @@
                 "KB-06-04"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.3487596869468689
+              "mean_distance": 0.34875973463058474
             },
             {
               "label": "Horse",
@@ -537,7 +550,7 @@
                 "KB-07-02"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.34960750341415403
+              "mean_distance": 0.3496074914932251
             },
             {
               "label": "Sheep",
@@ -549,7 +562,7 @@
                 "KB-08-06"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.3455349802970886
+              "mean_distance": 0.3455349326133728
             },
             {
               "label": "Spider",
@@ -561,7 +574,7 @@
                 "KB-09-05"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.33680970668792726
+              "mean_distance": 0.33680965900421145
             },
             {
               "label": "Squirrel",
@@ -573,13 +586,13 @@
                 "KB-10-06"
               ],
               "topic_coverage": 0.8333333333333334,
-              "mean_distance": 0.3386218428611755
+              "mean_distance": 0.3386218786239624
             }
           ]
         },
         "unfiltered": {
           "mean_label_precision": 1.0,
-          "mean_distance": 0.3572860085964203,
+          "mean_distance": 0.35728598237037656,
           "per_label": [
             {
               "label": "Butterfly",
@@ -591,7 +604,7 @@
                 "KB-01-05"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.28703310489654543
+              "mean_distance": 0.2870330214500427
             },
             {
               "label": "Cat",
@@ -603,7 +616,7 @@
                 "KB-02-04"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3906005144119263
+              "mean_distance": 0.3906004190444946
             },
             {
               "label": "Chicken",
@@ -615,7 +628,7 @@
                 "KB-03-04"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.38413937091827394
+              "mean_distance": 0.38413927555084226
             },
             {
               "label": "Cow",
@@ -627,7 +640,7 @@
                 "KB-04-05"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3738217830657959
+              "mean_distance": 0.37382174730300904
             },
             {
               "label": "Dog",
@@ -639,7 +652,7 @@
                 "KB-05-06"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.417931592464447
+              "mean_distance": 0.41793166399002074
             },
             {
               "label": "Elephant",
@@ -651,7 +664,7 @@
                 "KB-06-04"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3487596869468689
+              "mean_distance": 0.34875973463058474
             },
             {
               "label": "Horse",
@@ -663,7 +676,7 @@
                 "KB-07-02"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.34960750341415403
+              "mean_distance": 0.3496074914932251
             },
             {
               "label": "Sheep",
@@ -675,7 +688,7 @@
                 "KB-08-06"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3455349802970886
+              "mean_distance": 0.3455349326133728
             },
             {
               "label": "Spider",
@@ -687,7 +700,7 @@
                 "KB-09-05"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.33680970668792726
+              "mean_distance": 0.33680965900421145
             },
             {
               "label": "Squirrel",
@@ -699,7 +712,7 @@
                 "KB-10-06"
               ],
               "label_precision": 1.0,
-              "mean_distance": 0.3386218428611755
+              "mean_distance": 0.3386218786239624
             }
           ]
         }
@@ -972,7 +985,7 @@
           }
         ]
       },
-      "seconds": 0.251
+      "seconds": 0.249
     }
   }
 }

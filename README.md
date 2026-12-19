@@ -389,7 +389,7 @@ retrieve("Which animal spins silk webs?", top_k=3)  # or any question
 #      "text": "...", "sources": [...], "distance": 0.279, "similarity": 0.721}, ...]
 ```
 
-A class name becomes a question that asks for the report topics
+A class name (any letter case) becomes a question that asks for the report topics
 (`retrieve.build_query`), and only that animal's cards are searched (a
 metadata filter), so a cat photo can never get dog facts. If the collection
 has no cards for the label, the result is an empty list, which the agent will
@@ -404,18 +404,19 @@ raw results: `results/retrieval_eval.json`.
 
 | Metric | top-k = 3 | top-k = 5 |
 | --- | --- | --- |
-| Class-name query, filtered: topics covered (of 6) | 3.0 | 5.0 |
+| Class-name query, filtered: topics covered (of 6, = k by design) | 3.0 | 5.0 |
 | Class-name query, unfiltered: right-animal passages | 1.000 | 1.000 |
 | Questions: right card in top k (hit rate) | 1.000 | 1.000 |
 | Questions: MRR | 0.867 | 0.867 |
 | Questions: right-animal passages | 0.667 | 0.580 |
 
-The embeddings tell the animals apart well: even without the filter, all top-5
-cards for a class name are about that animal. For the questions the right card
+Without the filter, all top-5 cards for a class name are about that animal,
+but that mostly shows the name is matched (the query and every card start with
+the animal's name). For the questions, which do not name the animal, the right card
 is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, only
-cards about other animals. For a report, though, k = 3 covers only half of an
-animal's topics (behaviour and life cycle are left out most), while k = 5
-covers five of six. The agent therefore uses **k = 5 with the animal filter**
+cards about other animals. For a report, though, the filtered search returns k
+of an animal's six topic cards (one card per topic, so this is by design), and
+at k = 3 it most often leaves out behaviour and life cycle; k = 5 covers five of six. The agent therefore uses **k = 5 with the animal filter**
 (`TOP_K` in `src/config.py`): the filter keeps every card on-topic, and the two
 extra cards add facts instead of noise. The question set is small and was
 written after reading the cards, so it is easier than real questions.
@@ -431,7 +432,10 @@ reopens from disk with 60 cards and their metadata, that rebuilding does not
 duplicate cards, that a missing collection gives a helpful error, that a label
 search returns k cards of that animal, closest first, with IDs, sources and
 distances, that a free-text question finds the right card, that a label with no
-cards returns nothing, and that the hit rate and MRR match a hand-worked example.
+cards returns nothing (and a k above six returns the six cards), that class
+names match in any letter case, that `get_collection` reopens the saved
+collection, refuses one built with another embedding model and is refreshed
+after a rebuild, and that the hit rate and MRR match a hand-worked example.
 
 ## Acknowledgements
 

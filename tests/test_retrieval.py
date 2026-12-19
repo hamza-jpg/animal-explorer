@@ -121,6 +121,7 @@ def test_metadata_is_flat_and_keeps_sources():
     assert meta["animal_label"] == "Cat"
     assert meta["topic"] == "Identification"
     assert meta["sources"] == "Source A | Source B"
+    assert meta["sources"].split(build_vector_db.SOURCE_SEPARATOR) == ["Source A", "Source B"]
     assert all(isinstance(v, str) for v in meta.values())
 
 
@@ -203,6 +204,54 @@ def test_label_with_no_cards_returns_nothing(tmp_path):
     assert retrieve.retrieve("Dog", top_k=5, collection=built) == []
 
 
+def test_top_k_above_the_animal_card_count_returns_all_six(collection):
+    built, _ = collection
+    hits = retrieve.retrieve("Horse", top_k=10, collection=built)
+    assert len(hits) == 6
+    assert {h["record_id"] for h in hits} == {f"KB-07-0{i}" for i in range(1, 7)}
+
+
+def test_class_names_are_matched_in_any_letter_case(collection):
+    built, _ = collection
+    hits = retrieve.retrieve(" elephant ", top_k=3, collection=built)
+    assert {h["animal_label"] for h in hits} == {"Elephant"}
+
+
+def test_get_collection_reopens_the_saved_collection_from_disk(tmp_path):
+    build_vector_db.build(
+        persist_dir=tmp_path, collection_name="reopen", embedding_function=HashedWordsEmbedding()
+    )
+    # ChromaDB rebuilds the saved embedding function itself; none is passed in.
+    reopened = retrieve.get_collection(tmp_path, "reopen", expected_model=None)
+    assert reopened.count() == 60
+    assert retrieve.retrieve("Sheep", top_k=3, collection=reopened)[0]["animal_label"] == "Sheep"
+
+
+def test_get_collection_refuses_a_collection_built_with_another_model(tmp_path):
+    build_vector_db.build(
+        persist_dir=tmp_path, collection_name="other", embedding_function=HashedWordsEmbedding()
+    )
+    with pytest.raises(ValueError, match="Rebuild"):
+        retrieve.get_collection(tmp_path, "other", expected_model=config.EMBEDDING_MODEL)
+
+
+def test_rebuilding_clears_the_cached_collection(tmp_path):
+    build_vector_db.build(
+        persist_dir=tmp_path, collection_name="cache", embedding_function=HashedWordsEmbedding()
+    )
+    first = retrieve.get_collection(tmp_path, "cache", expected_model=None)
+    build_vector_db.build(
+        persist_dir=tmp_path, collection_name="cache", embedding_function=HashedWordsEmbedding()
+    )
+    second = retrieve.get_collection(tmp_path, "cache", expected_model=None)
+    assert second is not first
+    assert second.count() == 60
+
+
+def test_sources_separator_is_the_same_in_both_modules():
+    assert retrieve.SOURCE_SEPARATOR == build_vector_db.SOURCE_SEPARATOR
+
+
 def test_top_k_must_be_positive(collection):
     built, _ = collection
     with pytest.raises(ValueError):
@@ -254,8 +303,10 @@ def test_comparison_runs_for_both_k_on_the_real_collection(collection):
     results = eval_retrieval.evaluate(search_fn)
     assert set(results) == {"3", "5"}
     k3, k5 = results["3"], results["5"]
-    assert k3["label_queries"]["filtered"]["mean_topic_coverage"] <= 3 / 6
-    assert k5["label_queries"]["filtered"]["mean_topic_coverage"] <= 5 / 6
+    # one card per topic per animal, so a filtered top-k covers exactly k of 6
+    assert k3["label_queries"]["filtered"]["mean_topic_coverage"] == pytest.approx(3 / 6)
+    assert k5["label_queries"]["filtered"]["mean_topic_coverage"] == pytest.approx(5 / 6)
+    assert sum(k5["label_queries"]["filtered"]["topics_left_out"].values()) == 10
     # a bigger k can only find more right cards, never fewer
     assert k5["questions"]["hit_rate"] >= k3["questions"]["hit_rate"]
     assert "top-k = 3" in eval_retrieval.to_markdown(results)
