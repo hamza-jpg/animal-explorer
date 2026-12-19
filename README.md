@@ -4,8 +4,8 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 1 (foundation) done: shared config, lint, tests and CI.
-> The tasks themselves are not implemented yet.
+> Status: Phase 2 (data) done: Animals-10 is split 70/15/15 and the split is
+> saved in `results/split.csv`. Training is next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -14,7 +14,8 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 ```
 src/
   config.py           # seed (42), paths and model settings shared by all scripts
-  train.py            # Task 1-2: seeded 70/15/15 split, fine-tuning
+  data.py             # Task 1: download Animals-10, stratified 70/15/15 split
+  train.py            # Task 2: fine-tuning
   evaluate.py         # Task 2: test metrics and confusion matrix
   classify.py         # inference: image -> (class, confidence)
   build_vector_db.py  # Task 3: build persistent ChromaDB from the KB
@@ -59,6 +60,7 @@ the 30-image evaluation are run locally.
 ## Run
 
 ```bash
+python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
 python src/train.py
 python src/evaluate.py
 python src/build_vector_db.py
@@ -72,6 +74,35 @@ CUDA) and turns on deterministic algorithms (cuDNN, cuBLAS); `config.seed_worker
 `config.torch_generator()` make DataLoader workers and shuffling repeatable.
 The same seed does not guarantee identical results on different hardware or
 library versions. Package versions are pinned in `requirements.txt`.
+
+### Dataset split
+
+`src/data.py` downloads [Rapidata/Animals-10](https://huggingface.co/datasets/Rapidata/Animals-10)
+at a pinned commit (`config.DATASET_REVISION`) and splits its 23,554 images with
+scikit-learn's `train_test_split`, stratified by class, `random_state=42`. As the
+guidelines suggest, it first takes 70% for training, then cuts the other 30% in
+half for validation and test.
+
+| Split | Images | Used for |
+| --- | --- | --- |
+| Train | 16,487 (70%) | Fitting the model (the only split that will get augmentation) |
+| Validation | 3,533 (15%) | Choosing hyperparameters and the best checkpoint |
+| Test | 3,534 (15%) | Final evaluation only |
+
+Per-class counts are in `results/split.json`. `results/split.csv` has one row per
+image: its row number in the dataset, its label and its split. The file is
+committed, so everyone trains and tests on the same images.
+
+Guards, all checked by `pytest` in CI:
+
+- the split is 70/15/15, every class keeps its share in every split, every
+  image is in exactly one split and every label is a known class
+  (`data.check_split`, run every time the file is loaded);
+- re-running the split with seed 42 on the saved labels gives the saved file back;
+- training code gets its images through `data.train_val_indices` (train and
+  validation only). Asking `data.split_indices` for the test split raises an
+  error unless `allow_test=True` is passed, which only `src/evaluate.py` will do,
+  and a test fails if `src/train.py` ever mentions the test split.
 
 Planned classifier settings (in `src/config.py`):
 

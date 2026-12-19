@@ -1,8 +1,8 @@
-"""Task 1 + 2: dataset preparation and model fine-tuning.
+"""Task 2: model fine-tuning.
 
 - Set every seed to 42 (Python, NumPy, PyTorch, CUDA).
-- Load Rapidata/Animals-10 and make a stratified 70/15/15 split (random_state=42).
-- Save split information to results/ for reproducibility.
+- Load the saved split (data.load_split) and take images only through
+  data.train_val_indices, so the test split is never used here.
 - Augment the training split only.
 - Fine-tune a pretrained lightweight model (e.g. ResNet18) with a 10-class head.
 - Save the best checkpoint by validation metric to models/.
@@ -10,10 +10,6 @@
 """
 
 from config import SEED, set_seed  # noqa: F401  (used once training is written)
-
-
-def make_splits():
-    raise NotImplementedError
 
 
 def train():

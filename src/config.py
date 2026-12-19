@@ -44,6 +44,9 @@ CHROMA_DIR = _path("CHROMA_DIR", "chroma_db")
 # --- Dataset ----------------------------------------------------------------
 
 DATASET_NAME = "Rapidata/Animals-10"
+# Pinned Hugging Face commit, so a later upload cannot change which image a
+# row number in results/split.csv points to.
+DATASET_REVISION = "6f5ed536105b1cc2492e113f34983ee4ef6fb9a5"
 CLASSES = (
     "Butterfly",
     "Cat",

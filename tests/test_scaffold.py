@@ -6,6 +6,7 @@ import pytest
 
 MODULES = [
     "config",
+    "data",
     "train",
     "evaluate",
     "classify",
