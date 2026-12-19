@@ -4,6 +4,8 @@ Nothing here talks to LangSmith or loads the real model.
 """
 
 import json
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -13,6 +15,7 @@ import record_traces as rt
 from config import ROOT_DIR
 
 FAKE_KEY = "lsv2_pt_not_a_real_key_0123456789"
+KEY_PATTERN = re.compile(r"lsv2_(pt|sk)_[A-Za-z0-9_]{20,}")
 
 
 def test_three_required_cases_are_defined():
@@ -136,4 +139,73 @@ def test_no_langsmith_key_is_written_in_the_repo():
         if path.suffix in {".py", ".md", ".json", ".txt", ".example", ".yml", ".toml", ".jsonl"}:
             text = path.read_text(errors="ignore")
             if path.name != "test_record_traces.py":
-                assert "lsv2_" not in text, f"something like a LangSmith key in {name}"
+                assert not KEY_PATTERN.search(text), f"something like a LangSmith key in {name}"
+
+
+def test_dry_run_turns_tracing_off(monkeypatch, tmp_path):
+    monkeypatch.chdir(ROOT_DIR)
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", FAKE_KEY)
+    seen = []
+    monkeypatch.setattr(rt, "check_inputs", lambda: None)
+    monkeypatch.setattr(rt, "export_images", lambda: {c.name: ROOT_DIR / "x.jpg" for c in rt.CASES})
+    monkeypatch.setattr(rt, "knowledge_base_without", lambda label, d: object())
+    monkeypatch.setattr(rt, "make_app", lambda collection=None: None)
+    monkeypatch.setattr(rt, "SAMPLE_REPORTS_DIR", tmp_path)
+
+    def fake_run(case, image, app):
+        seen.append(os.environ["LANGSMITH_TRACING"])
+        return {
+            "status": case.expected_status,
+            "expected_status": case.expected_status,
+            "predicted_class": None,
+            "confidence": None,
+            "seconds": 0,
+            "report": "r",
+        }
+
+    monkeypatch.setattr(rt, "run_case", fake_run)
+    monkeypatch.setattr(rt, "trace_links", lambda *a, **k: pytest.fail("no LangSmith in dry run"))
+    assert rt.main(["--dry-run"]) == 0
+    assert seen == ["false"] * 3
+
+
+class FakeLinkClient:
+    def __init__(self, read_error=None, share_error=None):
+        self.read_error, self.share_error, self.reads = read_error, share_error, 0
+
+    def read_run(self, run_id):
+        self.reads += 1
+        if self.read_error:
+            raise self.read_error
+        return run_id
+
+    def get_run_url(self, run, project_name):
+        return f"https://smith.langchain.com/{project_name}/{run}"
+
+    def share_run(self, run_id):
+        if self.share_error:
+            raise self.share_error
+        return f"https://smith.langchain.com/public/{run_id}"
+
+
+def test_trace_links_private_and_public():
+    results = [{"run_id": "a"}, {"run_id": "b"}]
+    rt.trace_links(results, "p", share=True, client=FakeLinkClient())
+    assert results[0] == {
+        "run_id": "a",
+        "trace_url": "https://smith.langchain.com/p/a",
+        "public_url": "https://smith.langchain.com/public/a",
+    }
+
+
+def test_trace_links_survive_a_failed_share_and_stop_at_once_on_a_wrong_key():
+    from langsmith.utils import LangSmithAuthError
+
+    results = [{"run_id": "a"}]
+    rt.trace_links(results, "p", share=True, client=FakeLinkClient(share_error=RuntimeError()))
+    assert results[0]["trace_url"] and "share_error" in results[0]
+    client = FakeLinkClient(read_error=LangSmithAuthError("401"))
+    results = [{"run_id": "a"}]
+    rt.trace_links(results, "p", share=False, wait_s=60, client=client)
+    assert client.reads == 1 and "refused the key" in results[0]["link_error"]

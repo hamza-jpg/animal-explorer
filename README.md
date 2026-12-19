@@ -7,8 +7,9 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 > Status: Phase 7 (reports and LangSmith) done: a LangGraph StateGraph
 > classifies a photo, checks the confidence, looks up facts in ChromaDB,
 > checks the evidence and writes a full report in which every fact points to
-> the card it came from. Runs can be traced in LangSmith, and three example
-> traces (success, uncertain, missing evidence) are recorded. The classifier
+> the card it came from. Runs can be traced in LangSmith, and
+> `src/record_traces.py` records the three example traces (success,
+> uncertain, missing evidence); their links go in `results/langsmith_traces.md`. The classifier
 > scores 96.5% accuracy and 0.960 macro F1 on the locked test split. The
 > 30-image end-to-end evaluation is next.
 
@@ -652,7 +653,7 @@ is called `animal-explorer-agent` and contains:
 | Classification results | `classifier` (a tool run inside `classify_image`): the probability of every class |
 | Retrieval inputs and results | `knowledge_base_search` (a retriever run): the question, top-k and animal filter, and the cards found with record ID, topic and distance |
 | Conditional routing decisions | `route_after_prediction` (confident / uncertain / error) and `route_after_evidence` (enough / retry / give_up) |
-| Errors or fallback operations | The second `retrieve_information` with one search per topic; caught errors in the `errors` field |
+| Errors or fallback operations | The second `retrieve_information` with one search per topic. Errors are caught inside the nodes (so the run still ends with a report), so they show in the `errors` field of the node's output, not as a red failed run |
 | Final output | The root run's output: status, report and the whole state |
 
 Each run also gets tags and metadata (case name, true animal, dataset row,
@@ -662,7 +663,7 @@ which knowledge base), so it can be found and filtered in LangSmith.
 lives only in a local `.env` file, which `.gitignore` excludes. `config.py`
 reads it; nothing prints it or writes it to a file. CI runs with tracing off
 and has no key. A test fails if `.env` is ever tracked or if anything shaped
-like a LangSmith key (`lsv2_...`) appears in a tracked file, and gitleaks
+like a real LangSmith key appears in a tracked file, and gitleaks
 scans the whole history.
 
 ### The three required traces

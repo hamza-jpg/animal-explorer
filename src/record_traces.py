@@ -235,13 +235,16 @@ def run_case(case: TraceCase, image_path: str, app) -> dict:
     }
 
 
-def trace_links(results: list[dict], project: str, share: bool, wait_s: float = 60) -> None:
+def trace_links(
+    results: list[dict], project: str, share: bool, wait_s: float = 60, client=None
+) -> None:
     """Add each run's LangSmith link (and a public link with --share) to ``results``."""
     from langchain_core.tracers.langchain import wait_for_all_tracers
     from langsmith import Client
+    from langsmith.utils import LangSmithAuthError
 
     wait_for_all_tracers()  # make sure every trace has been sent
-    client = Client()
+    client = client or Client()
     for r in results:
         deadline = time.monotonic() + wait_s
         while True:  # LangSmith needs a few seconds to store a new run
@@ -250,19 +253,28 @@ def trace_links(results: list[dict], project: str, share: bool, wait_s: float = 
                 r["trace_url"] = client.get_run_url(run=run, project_name=project)
                 break
             except Exception as exc:
-                if time.monotonic() > deadline:
+                wrong_key = isinstance(exc, LangSmithAuthError)
+                if wrong_key or time.monotonic() > deadline:
                     r["trace_url"] = None
-                    r["link_error"] = f"{type(exc).__name__}: could not read the run back"
+                    r["link_error"] = (
+                        "LangSmith refused the key (check LANGSMITH_API_KEY in .env)"
+                        if wrong_key
+                        else f"{type(exc).__name__}: could not read the run back"
+                    )
                     break
                 time.sleep(3)
         if share and r.get("trace_url"):
-            r["public_url"] = client.share_run(r["run_id"])
+            try:
+                r["public_url"] = client.share_run(r["run_id"])
+            except Exception as exc:  # keep the private link and carry on
+                r["share_error"] = f"{type(exc).__name__}: could not make a public link"
 
 
 def write_summary(results: list[dict], project: str, md_path=TRACES_MD, json_path=TRACES_JSON):
     json_path.write_text(
         json.dumps([{k: v for k, v in r.items() if k != "report"} for r in results], indent=2)
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     lines = [
         "# LangSmith traces (Task 6)",
@@ -294,7 +306,7 @@ def write_summary(results: list[dict], project: str, md_path=TRACES_MD, json_pat
             f"- Report: `results/sample_reports/trace_{r['case']}.md`",
             "",
         ]
-    md_path.write_text("\n".join(lines))
+    md_path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def main(argv=None) -> int:
@@ -333,16 +345,28 @@ def main(argv=None) -> int:
             image = images[case.name].relative_to(ROOT_DIR).as_posix()
             result = run_case(case, image, make_app(collection))
             results.append(result)
-            (SAMPLE_REPORTS_DIR / f"trace_{case.name}.md").write_text(result["report"])
+            (SAMPLE_REPORTS_DIR / f"trace_{case.name}.md").write_text(
+                result["report"], encoding="utf-8"
+            )
             ok = "as expected" if result["status"] == case.expected_status else "UNEXPECTED"
+            conf = result["confidence"]
             print(
                 f"{case.name:17s} {result['predicted_class']} "
-                f"{result['confidence']:.1%} -> {result['status']} ({ok}), "
-                f"{result['seconds']} s"
+                f"{'unknown' if conf is None else f'{conf:.1%}'} -> {result['status']} "
+                f"({ok}), {result['seconds']} s"
             )
     finally:
-        for d in temp_dirs:  # Windows may keep the files open; leftovers are git-ignored
+        if temp_dirs:  # let ChromaDB close its files first (Windows keeps open files)
+            import gc
+
+            from chromadb.api.client import SharedSystemClient
+
+            SharedSystemClient.clear_system_cache()
+            gc.collect()
+        for d in temp_dirs:
             shutil.rmtree(d, ignore_errors=True)
+            if d.exists():
+                print(f"Could not delete the temporary folder {d}; it is safe to delete it.")
 
     if not args.dry_run:
         trace_links(results, settings["project"], args.share)

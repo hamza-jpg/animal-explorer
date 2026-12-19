@@ -578,12 +578,12 @@ def export_graph(app=None, png_path: Path = GRAPH_PNG_PATH, mmd_path: Path = GRA
     graph = app.get_graph()
     mmd_path = Path(mmd_path)
     mmd_path.parent.mkdir(parents=True, exist_ok=True)
-    mmd_path.write_text(label_routes(graph.draw_mermaid()))
+    mmd_path.write_text(label_routes(graph.draw_mermaid()), encoding="utf-8")
     written = [mmd_path]
     try:
         from langchain_core.runnables.graph_mermaid import draw_mermaid_png
 
-        Path(png_path).write_bytes(draw_mermaid_png(mmd_path.read_text()))
+        Path(png_path).write_bytes(draw_mermaid_png(mmd_path.read_text(encoding="utf-8")))
         written.append(Path(png_path))
     except Exception as exc:  # offline, or mermaid.ink blocked
         print(f"PNG not written ({type(exc).__name__}); paste {mmd_path} into mermaid.live")
