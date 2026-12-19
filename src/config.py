@@ -79,7 +79,8 @@ NUM_WORKERS = int(os.getenv("NUM_WORKERS", "2"))
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 CHROMA_COLLECTION = os.getenv("CHROMA_COLLECTION", "animal_kb")
 TOP_K = int(os.getenv("TOP_K", "5"))
-CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.6"))
+# Picked on the validation split by src/calibrate_threshold.py (results/threshold_val.json).
+CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.84"))
 
 
 def set_seed(seed: int = SEED, deterministic: bool = True) -> None:

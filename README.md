@@ -4,10 +4,11 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 5 (knowledge base) done: the 60 knowledge-base passages are
-> searchable in a saved ChromaDB collection, and top-k 3 and 5 are compared.
-> The classifier scores 96.5% accuracy and 0.960 macro F1 on the locked test
-> split. The LangGraph agent is next.
+> Status: Phase 6 (agent) done: a LangGraph StateGraph classifies a photo,
+> checks the confidence, looks up facts in ChromaDB, checks the evidence and
+> writes a template report, with routes for uncertain guesses and missing
+> evidence. The classifier scores 96.5% accuracy and 0.960 macro F1 on the
+> locked test split. Full reports and LangSmith tracing are next.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -24,8 +25,9 @@ src/
   build_vector_db.py  # Task 3: build persistent ChromaDB from the KB
   retrieve.py         # Task 3: top-k semantic search
   eval_retrieval.py   # Task 3: compares top-k 3 vs 5
-  agent.py            # Task 4-5, 7: LangGraph workflow and report
-  main.py             # entry point
+  calibrate_threshold.py  # picks the confidence threshold on validation
+  agent.py            # Task 4-5: LangGraph workflow, routes, template report
+  main.py             # entry point: python src/main.py photo.jpg
 knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
@@ -51,12 +53,13 @@ ruff check . && ruff format --check .   # lint and formatting
 pytest                                  # unit tests
 ```
 
-CI (GitHub Actions) runs three jobs on every pull request and on `main`:
+CI (GitHub Actions) runs four jobs on every pull request and on `main`:
 
 | Job | What it checks |
 | --- | --- |
 | Lint | `ruff check` and `ruff format --check` |
-| Unit tests | `pytest` on CPU-only PyTorch, with LangSmith tracing turned off |
+| Unit tests | `pytest -m "not e2e"` on CPU-only PyTorch, with LangSmith tracing turned off |
+| End-to-end agent | `pytest -m e2e`: the whole agent with a dummy model and a real ChromaDB of the 60 cards (real all-MiniLM-L6-v2), LangSmith off |
 | Secret scan | `gitleaks` over the full git history, so no API key is ever committed |
 
 CI never trains the model on a GPU; tests use tiny fixtures. Real training and
@@ -72,7 +75,9 @@ python src/evaluate.py    # one-time test-split score, ~1 min on a CPU
 python src/build_vector_db.py               # builds chroma_db/ once (~20 s)
 python src/retrieve.py Elephant --top-k 5   # prints record IDs, topics, distances
 python src/eval_retrieval.py                # top-k 3 vs 5 comparison
-python src/main.py path/to/image.jpg
+python src/calibrate_threshold.py           # picks the confidence threshold on validation (~1 min)
+python src/agent.py --export                # writes results/langgraph_workflow.mmd and .png
+python src/main.py path/to/image.jpg        # runs the agent and prints the report
 ```
 
 ## Reproducibility
@@ -182,8 +187,9 @@ predict("my_cat.jpg")  # -> ("Cat", 0.97): the class and its softmax probability
 `classify.predict` loads `models/best_model.pt` once and reuses it. It applies
 the same resize/crop/normalise steps as validation. `classify.predict_proba`
 returns the probability of every class. Inference runs on the CPU, which is
-fast enough for one image at a time. The agent will use the confidence to
-flag uncertain predictions (`CONFIDENCE_THRESHOLD`, 0.6).
+fast enough for one image at a time. The agent uses the confidence to
+flag uncertain predictions (`CONFIDENCE_THRESHOLD`, 0.84, picked on validation;
+see [Agent](#agent-tasks-4-and-5)).
 
 ### Tests (CI, no real training)
 
@@ -436,6 +442,122 @@ cards returns nothing (and a k above six returns the six cards), that class
 names match in any letter case, that `get_collection` reopens the saved
 collection, refuses one built with another embedding model and is refreshed
 after a rebuild, and that the hit rate and MRR match a hand-worked example.
+
+## Agent (Tasks 4 and 5)
+
+**In plain words.** The agent is a small flowchart. A note (the *state*) goes
+from box to box. Each box (a *node*) does one job and writes its answer on the
+note. At two places the note says which way to go next (a *conditional
+route*), like a "choose your own adventure" book.
+
+![LangGraph workflow](results/langgraph_workflow.png)
+
+| Node | Job |
+| --- | --- |
+| `classify_image` | Runs the classifier: predicted animal, confidence, top 3 guesses. A photo that cannot be read is caught and noted as an error. |
+| `check_prediction` | Confident if confidence >= `CONFIDENCE_THRESHOLD` (0.84), otherwise uncertain. |
+| `retrieve_information` | Searches ChromaDB for the predicted animal only, top-k 5. On the second try (the fallback) it asks one short question per report topic instead. |
+| `check_evidence` | Keeps passages that are about the predicted animal and close enough (cosine distance <= 0.6). Enough evidence = at least 2 such passages. |
+| `generate_report` | Writes a Markdown report from a template: success, uncertain, no evidence or error. |
+| `finish` | Stamps the final status and returns the state. |
+
+**The two routes.**
+
+1. *Confidence check* (after `check_prediction`). Confident: go and look up
+   facts. Uncertain (or the photo could not be read): skip the search and write
+   an "uncertain" (or "error") report with the top 3 guesses and no facts,
+   because facts about a wrong guess would be confidently wrong.
+2. *Evidence check* (after `check_evidence`). Enough: write the report with the
+   facts and their record IDs. Not enough on the first try: search once more
+   in a different way (the controlled fallback). Still not enough: write a
+   "not enough evidence" report with no facts instead of guessing.
+
+**It cannot loop forever.** The only loop is "search again", and it is allowed
+`MAX_RETRIEVAL_ATTEMPTS = 2` times in total. LangGraph is also run with
+`recursion_limit = 12`; the longest real path is 8 steps (start to finish
+through the retry), and a test checks that the cap really stops a run.
+
+**Shared state** (`agent.AgentState`): `image_path`, `predicted_class`,
+`confidence`, `top_candidates`, `prediction_check`, `retrieved_docs`,
+`retrieval_attempts`, `evidence_ok`, `evidence_reason`, `report`, `status`
+(`success` / `uncertain` / `no_evidence` / `error`), `errors` and `steps` (the
+path taken, node by node). `errors` and `steps` are added to by every node
+instead of overwritten.
+
+```bash
+python src/main.py photo.jpg                   # prints the report and the path taken
+python src/main.py photo.jpg --json            # the whole final state
+python src/main.py photo.jpg --save results/sample_reports/photo.md
+```
+
+The graph is built with `StateGraph(AgentState)` and compiled with
+`graph.compile()` in `agent.build_graph()`. No checkpointer is used, so the
+run state is not saved between runs (it is returned by `run_agent`). Reports
+are simple templates in this phase; Phase 7 adds the full report sections and
+LangSmith traces.
+
+**The picture.** `python src/agent.py --export` writes
+`results/langgraph_workflow.mmd` (Mermaid text, from
+`app.get_graph().draw_mermaid()`) and draws the PNG with LangGraph's
+`draw_mermaid_png`, which uses the mermaid.ink web service. LangGraph draws
+one arrow per pair of boxes, so arrows that share a target list every decision
+on them (e.g. "uncertain / error"). The committed PNG was drawn from the same
+`.mmd` with the Mermaid JavaScript library in a local browser, because
+mermaid.ink was blocked on the build machine; a test checks that the committed
+`.mmd` matches the graph.
+
+### Confidence threshold
+
+**In plain words.** Below the line, the agent says "I'm not sure". A line too
+low lets wrong guesses through as if they were right; a line too high says
+"not sure" about photos it got right. `src/calibrate_threshold.py` runs the
+model once over the 3,533 validation photos (never the test photos), saves
+every guess in `results/val_predictions.csv` and, for every line from 0.30 to
+0.99, counts the mistakes it would catch and the right answers it would flag.
+Rule: the highest Youden's J (share of mistakes caught minus share of right
+answers flagged) among lines that flag at most 5% of photos, so the agent stays
+useful. Results: `results/threshold_val.json`, `results/threshold_val.png`.
+
+| Threshold | Photos flagged | Mistakes caught (of 120) | Right answers flagged | Accuracy when confident |
+| --- | --- | --- | --- | --- |
+| 0.50 | 0.6% | 11 | 10 | 96.9% |
+| 0.60 | 1.8% | 36 | 27 | 97.6% |
+| 0.70 | 3.0% | 51 | 54 | 98.0% |
+| **0.84 (chosen)** | **4.9%** | **74** | **98** | **98.6%** |
+| 0.90 | 5.8% | 83 | 122 | 98.9% |
+| 0.95 | 7.9% | 92 | 186 | 99.1% |
+
+![Threshold on validation](results/threshold_val.png)
+
+J keeps rising almost all the way to 0.99, so the 5% cap does most of the
+deciding: from 0.86 up, more than 5% of photos are flagged, and of the lines
+below that, 0.84 has the best J (0.85 flags two more right answers and catches
+no extra mistake). It catches 62% of the
+validation mistakes and keeps 98.6% of confident answers right. It cannot
+catch them all: as Phase 4 found on the test set, some mistakes are made with
+near-100% confidence (11 of the 120 validation mistakes were at 99% or more),
+so every report says that a confident answer can still be wrong.
+
+### Tests
+
+`tests/test_agent.py` (unit, fast) uses a stand-in classifier and search, so
+every route can be forced: the full success path and the exact node order, the
+uncertain path that never calls the search, the missing-evidence path that
+retries once with one query per topic and then gives up, a fallback that
+rescues the report, an unreadable photo, a crashing search, the threshold
+boundary (0.8399 is uncertain, 0.84 is confident), passages about another
+animal or too far away not counting as evidence, both route functions on
+their own, the step cap, the exported Mermaid file and `main.py` (printing,
+`--save`, `--json`, exit code). It also checks the threshold maths on a
+hand-worked example, that `config.CONFIDENCE_THRESHOLD` is the one saved from
+validation, and that the threshold script never opens the test split.
+
+`tests/test_e2e_agent.py` (CI job "End-to-end agent") runs the real pipeline
+with a dummy ResNet18 checkpoint whose last layer is set by hand, so its
+answer is known: always Elephant at ~100% gives a success report with five
+real Elephant cards; a 10-way tie (10%) gives an uncertain report; always
+Sheep, on a copy of the knowledge base with the Sheep cards removed, gives a
+no-evidence report after two searches.
 
 ## Acknowledgements
 
