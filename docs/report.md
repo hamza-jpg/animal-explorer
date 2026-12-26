@@ -17,7 +17,7 @@ Animal Explorer takes a photo, decides which of ten animals it shows, looks up f
 | Test macro F1 | 0.960 |
 | Retrieval hit rate on 20 hand-written questions, top-3 and top-5 | 1.00 |
 | Confidence threshold, chosen on validation | 0.84 |
-| End-to-end test on held-out photos | <mark>PENDING: step 8</mark> |
+| End-to-end test, 40 random test photos (4 per animal) | 38 right, 2 flagged as uncertain, no report about a wrong animal |
 
 No paid API is used. The classifier, the embeddings, the search and the report writer all run locally. The report text comes from a Python template, not from a language model.
 
@@ -140,17 +140,41 @@ In the third case the passages were removed on purpose from a temporary copy, be
 
 ## 8. End-to-end evaluation
 
-<div class="pending">
-<strong>PENDING: results of step 8 go here.</strong> No numbers are filled in yet.
-<ul>
-<li>Photos tested and how they were chosen (at least 30, all 10 animals)</li>
-<li>Classification correctness</li>
-<li>Relevance of retrieved passages and completeness of reports</li>
-<li>Correctness of the workflow path, low-confidence and missing-evidence handling</li>
-<li>Time per photo</li>
-<li>Three successes and three failures</li>
-</ul>
-</div>
+The whole agent was run on real photos with the trained model and the real ChromaDB. A script compared each run with the path and report it should have produced.
+
+- **Random sample:** 40 test photos, 4 per animal, drawn with seed 42. Only this group is a fair score.
+- **Known mistakes:** 20 test photos that the classifier gets wrong, two per animal, chosen to study failures. This group is not a score.
+- **Missing evidence:** 10 confident sample photos, one per animal, run twice: with none of the animal's passages, and with only one.
+
+| Check | Random sample (40) | Known mistakes (20) | Missing evidence (20 runs) |
+| --------- | ----- | ----- | ----- |
+| Animal right | 38 (95%) | 0 | 20 |
+| Full report, right animal | 38 | 0 | 0 |
+| Full report, wrong animal | 0 | 8 | 0 |
+| Uncertain report | 2 (both guesses wrong) | 12 | 0 |
+| No-evidence report | 0 | 0 | 20 |
+| Correct workflow path | 40 | 20 | 20 |
+| Complete report | 40 | 20 | 20 |
+
+**Classification.** 95% on 40 photos agrees with 96.5% on the full test split, but the sample is small: its 95% interval is about 83% to 99%.
+
+**Relevance of passages.** All 210 passages used in the sample were about the animal in the photo. This is weak evidence about search quality, because the search only looks at the predicted animal's passages, and the 38 reports repeat just 10 different searches. It mostly shows that the predictions were right. Section 4 is the better test of the search.
+
+**Missing evidence.** All 20 runs searched a second time and then reported that there was not enough evidence.
+
+**Time.** A photo took about 0.04 s, or 0.09 to 0.14 s when the second search was needed. The first photo took 2.6 s because the models are loaded then. This was on a 4-core CPU with LangSmith turned off.
+
+### Three successes
+
+1. **A normal case.** An elephant seen from the side (row 12455) was recognised at 100.0%, and all five sections were filled.
+2. **Knowing when it does not know.** A cat seen from behind in snow (row 1863) was called Dog at 63.3%. That is below the threshold, so the report said "uncertain", listed Cat as the second guess and gave no dog facts.
+3. **No invented facts.** A sheep photo (row 16461) was run with the sheep passages removed. The second search found only other animals' passages, the evidence check rejected them, and the report gave no facts.
+
+### Three failures
+
+1. **Sure and wrong.** A white show poodle on grass (row 9733) was called Chicken at 100.0%, and the report is a complete, well-sourced text about chickens. Its round, fluffy shape on thin legs may be the reason. A higher threshold would not catch this.
+2. **An unusual photo.** A roast chicken leg (row 3852), labelled Chicken, was called Spider at 99.6%. The model has no "none of these" answer.
+3. **A wrong label.** A photo labelled Butterfly (row 1435) actually shows a dragonfly, and the model said Spider at 100.0%. Dragonfly is not one of the ten classes, so no answer could be right. Some counted mistakes are therefore errors in the dataset.
 
 ### How a classification error spreads
 
@@ -163,12 +187,14 @@ The second case is the most serious weakness of the system. Of the 122 mistakes 
 
 ## 9. Limitations
 
-- **Only ten animals.** A photo of anything else is still forced into one of the ten classes, sometimes perhaps with high confidence. This was not tested.
+- **Only ten animals.** A photo of anything else is still forced into one of the ten classes, and the confidence can still be high, as the roast chicken and the dragonfly show.
 - **Confidence is not proof.** Some wrong answers are close to 100% confident, and no threshold can catch those.
-- **One label per photo.** The system does not handle photos with several kinds of animals.
-- **Small knowledge base.** There are 60 passages, and the retrieval test has only 20 questions.
+- **One label per photo.** A sample photo with both a horse and a dog could only get one name. It was flagged as uncertain.
+- **Small tests.** The knowledge base has 60 passages, the retrieval test 20 questions and the end-to-end sample 40 photos.
 - **One training run.** Only one model and one set of hyperparameters were trained, with one seed, so the effect of other choices is unknown.
 - **Possible near-duplicates.** The split keeps image rows apart, but very similar photos were not searched for. If they exist, the test score is slightly optimistic.
+
+**Possible improvements**, not tried here: a "none of these" answer, asking a person to confirm the animal, a second vision model to compare with, and removing wrong labels from the dataset.
 
 ## 10. Lessons learned
 
@@ -176,6 +202,7 @@ The second case is the most serious weakness of the system. Of the 122 mistakes 
 - The best top-k depends on the task. The same search needs k = 3 for a question and k = 5 for a report.
 - Saying "I am not sure" is a feature. The confidence check stops many wrong reports, at the cost of also flagging some correct answers.
 - An evidence check only checks evidence. It confirms that facts fit the prediction, not that the prediction is right.
+- Looking at the failures teaches more than the score. The photos revealed a wrong label and a food picture that the accuracy number hides.
 - Locking the test set in code is safer than promising not to look at it.
 
 ## 11. AI usage and sources

@@ -4,14 +4,9 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 7 (reports and LangSmith) done: a LangGraph StateGraph
-> classifies a photo, checks the confidence, looks up facts in ChromaDB,
-> checks the evidence and writes a full report in which every fact points to
-> the card it came from. Runs can be traced in LangSmith, and
-> the three required example traces (success, uncertain, missing evidence)
-> are recorded, with public links in `results/langsmith_traces.md`. The classifier
-> scores 96.5% accuracy and 0.960 macro F1 on the locked test split. The
-> 30-image end-to-end evaluation is next.
+> Status: complete. The classifier scores 96.5% accuracy and 0.960 macro F1 on
+> the locked test split. In the end-to-end test on 40 random test photos the
+> agent named 38 animals correctly and flagged the other two as uncertain.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
@@ -30,6 +25,7 @@ The technical report is [`report.pdf`](report.pdf).
 | Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
 | LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_traces.md` |
 | Model evaluation | [Evaluation](#evaluation-task-2), `results/test_metrics.json`, `results/confusion_matrix.png`, `results/training_curves.png` |
+| End-to-end evaluation | [End-to-end evaluation](#end-to-end-evaluation-task-8), `results/agent_eval.md`, `results/agent_eval_analysis.md` |
 | At least five generated reports | `results/sample_reports/` |
 | Technical report | `report.pdf` (source: `docs/report.md`) |
 
@@ -333,7 +329,8 @@ augmentation) and writes:
 - `results/test_per_class.csv`: the per-class table;
 - `results/confusion_matrix.png`: counts, and each row as a share of that animal;
 - `results/test_mistakes.csv`: every wrong guess (dataset row, true and
-  predicted animal, confidence), for the failure analysis in Phase 8;
+  predicted animal, confidence), for the failure analysis in
+  [End-to-end evaluation](#end-to-end-evaluation-task-8);
 - one `evaluate_test` line appended to `results/experiments.jsonl`.
 
 **The full test set is scored once.** (Later, [Task 8](#end-to-end-evaluation-task-8)
@@ -837,7 +834,7 @@ says that the predictions were right. Search quality itself is measured in
 [`results/retrieval_report.md`](results/retrieval_report.md).
 
 Time: about 0.04 s per photo on a 4-core CPU (the slowest `sample` photo took
-under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.5 s for
+under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.6 s for
 the first photo because the models are loaded then. LangSmith was off.
 
 **What it means.** The flowchart always did what it should; the weak spot is a

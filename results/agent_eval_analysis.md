@@ -15,7 +15,7 @@ reports are in `sample_reports/`.
 | Does the workflow take the right turns? | 80 of 80 runs. The expected path is worked out separately from the confidence and the number of cards available. |
 | Low confidence? | 2 sample photos fell below 0.84. Both guesses were wrong, and both reports said "uncertain" and gave no facts. In the hard group 12 of 20 mistakes were stopped this way. |
 | Missing evidence? | 20 of 20 runs searched twice (the fallback) and then said there was not enough evidence, both with no cards and with one card (two are needed). |
-| How long? | About 0.04 s per photo, 0.09 to 0.14 s with the fallback, about 2.5 s for the first photo (loading the models). 4-core CPU, LangSmith off. |
+| How long? | About 0.04 s per photo, 0.09 to 0.14 s with the fallback, about 2.6 s for the first photo (loading the models). 4-core CPU, LangSmith off. |
 
 ## Three successes
 

@@ -15,5 +15,3 @@ figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
 figure img { width: 100%; }
 figure img.tall { width: auto; height: 118mm; }
 figcaption { font-size: 9pt; color: #4b5665; }
-mark, .pending { background: #ffe98a; }
-.pending { padding: 8pt 10pt; }
