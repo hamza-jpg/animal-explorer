@@ -19,7 +19,7 @@ The technical report is [`report.pdf`](report.pdf).
 | Source code | `src/` |
 | Installation and execution instructions | [Setup](#setup), [Run](#run) |
 | Training configuration and split | [Training](#training-task-2), [Dataset split](#dataset-split), `src/config.py`, `results/split.csv` |
-| Trained model or how to get it | [Quick start](#quick-start-from-nothing-to-a-report) |
+| Trained model | `models/best_model.pt`, [Quick start](#quick-start-from-nothing-to-a-report) |
 | ChromaDB indexing and retrieval | `src/build_vector_db.py`, `src/retrieve.py`, `results/retrieval_report.md` |
 | Compiled LangGraph application | `src/agent.py` (`build_graph`), run by `src/main.py` |
 | Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
@@ -48,7 +48,7 @@ src/
   record_traces.py    # Task 6: records the 3 required LangSmith traces
   evaluate_agent.py   # Task 8: the whole agent on 40 held-out test photos
 knowledge_base/       # provided KB (JSONL is the ingestion source)
-models/               # checkpoints (not committed)
+models/               # best_model.pt, the trained model (other checkpoints are not committed)
 results/              # curves, confusion matrix, graph, sample reports
 docs/                 # assignment diagrams, report source (report.md) and its PDF builder
 report.pdf            # the technical report
@@ -92,14 +92,15 @@ switch tracing on (see [LangSmith tracing](#langsmith-tracing-task-6)).
 ### Quick start: from nothing to a report
 
 ```bash
-python src/train.py                    # makes models/best_model.pt (~80 min on a CPU, faster on a GPU)
 python src/build_vector_db.py          # makes chroma_db/ (~20 s)
 python src/main.py path/to/photo.jpg   # prints the report
 ```
 
-The trained model (43 MB) is not in git, so the first command creates it. The
-free Colab notebook `notebooks/train_colab.ipynb` does the same on a GPU. If you
-already have `best_model.pt`, put it in `models/` and skip that command.
+No training is needed: the trained model (`models/best_model.pt`, 43 MB) comes
+with the repository. To train it yourself, run `python src/train.py` (about 80
+minutes on a CPU, faster on a GPU) or use the free Colab notebook
+`notebooks/train_colab.ipynb`. Training replaces the file; `git checkout
+models/best_model.pt` brings the original back.
 
 ## Development
 
@@ -210,7 +211,7 @@ test photos are never shown to it.
 Each run writes:
 
 - `models/best_model.pt`: weights of the best epoch, with the class names,
-  image size, epoch and its validation macro F1 (not committed; about 43 MB);
+  image size, epoch and its validation macro F1 (43 MB; the final one is committed);
 - `results/experiments.jsonl`: one JSON line per run with the settings, hardware
   and library versions, train/val loss, val accuracy and val macro F1 for every
   epoch, and the best epoch. Runs are appended, never overwritten;
@@ -296,8 +297,7 @@ starts memorising training photos instead of learning more about animals
 the last one. These are validation numbers; the test-split scores are in
 [Evaluation](#evaluation-task-2) below.
 
-The checkpoint is not in git (43 MB). Re-create it with `python src/train.py`
-(or the Colab notebook); it is written to `models/best_model.pt`.
+The checkpoint from this run is in the repository as `models/best_model.pt`.
 
 CI runs on Python 3.12.
 

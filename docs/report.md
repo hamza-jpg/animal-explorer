@@ -53,6 +53,7 @@ ResNet18 pretrained on ImageNet was chosen because it is small enough to train o
 | Loss, batch size, epochs | Cross-entropy, 32, 8 |
 | Saved checkpoint | Epoch with the best validation macro F1 |
 | Training time | 81.5 minutes |
+| Trained model | `models/best_model.pt` in the repository |
 
 ![Figure 1. Training and validation curves.](../results/training_curves.png)
 
