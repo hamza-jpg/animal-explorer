@@ -99,22 +99,36 @@ def test_broken_reports_are_noticed():
     record = state["evidence_docs"][0]["record_id"]
     text = KB_TEXTS[record]
     broken = {
-        "exact text": state["report"].replace(text, text + " Cats can fly."),
+        "not exactly its cards": state["report"].replace(text, text + " Cats can fly."),
+        "Habitat: text": state["report"].replace("### Habitat\n", "### Habitat\n\nCats fly."),
+        "Diet: text": state["report"]
+        .replace("### Habitat", "### X")
+        .replace("### Diet", "### Habitat")
+        .replace("### X", "### Diet"),
+        "wrong predicted animal": state["report"].replace("**Cat**", "**Dog**"),
+        "wrong confidence": state["report"].replace("confidence: 99.0%", "confidence: 12.0%"),
+        "no warning": state["report"].partition("- Warnings:")[0] + "- Warnings:\n",
         "Evidence table": state["report"].replace(f"| [1] | {record} |", "| [1] | KB-99-99 |"),
         "missing part": state["report"].replace("## System information", ""),
-        "empty section": state["report"].replace(
-            "### Habitat\n", "### Habitat\n\n_No retrieved passage covers this section._\n"
-        ),
     }
     for problem, report in broken.items():
         assert report != state["report"]
         assert problem in " ".join(ea.report_problems({**state, "report": report}, KB_TEXTS))
 
 
+def test_an_empty_section_is_noticed():
+    cats = [r for r in RECORDS if r["animal_label"] == "Cat"]
+    state = run(available=[r for r in cats if "Habitat" not in r["topic"]])
+    assert ea.report_problems(state, KB_TEXTS) == ["empty section: Habitat"]
+
+
 def test_facts_in_an_uncertain_report_are_noticed():
     state = run(confidence=0.5)
     leaky = {**state, "report": state["report"] + KB_TEXTS["KB-02-01"]}
     assert "facts given" in " ".join(ea.report_problems(leaky, KB_TEXTS))
+    made_up = state["report"].replace("\n## Evidence", "Cats can fly.\n\n## Evidence")
+    problems = ea.report_problems({**state, "report": made_up}, KB_TEXTS)
+    assert "more than the reason" in " ".join(problems)
 
 
 # --- totals -------------------------------------------------------------------------

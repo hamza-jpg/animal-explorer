@@ -22,7 +22,7 @@ Three groups of runs, reported separately:
 Nothing is tuned on these results: the model, the 0.84 threshold and the
 search settings were fixed before, on training and validation data.
 
-    python src/evaluate_agent.py     # ~1 min on a CPU; LangSmith stays off
+    python src/evaluate_agent.py     # ~15 s on a CPU; LangSmith stays off
 
 Needs models/best_model.pt and chroma_db/. Writes results/agent_eval.csv (one
 row per run), results/agent_eval.json (totals), results/agent_eval.md (tables)
@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics
 import sys
@@ -115,7 +116,8 @@ def expected_path(confidence: float, cards: int, threshold: float = CONFIDENCE_T
     """The path and status the flowchart should give, worked out from the outside.
 
     ``cards`` is how many cards the knowledge base holds about the predicted
-    animal. Nothing the agent decided is used, so a wrong turn cannot hide.
+    animal. Apart from the classifier's confidence, nothing from the agent's run is
+    used, so a wrong turn cannot hide.
     """
     from agent import MIN_EVIDENCE_DOCS, NO_EVIDENCE, SUCCESS, UNCERTAIN
 
@@ -130,32 +132,47 @@ def report_problems(state: dict, kb_texts: dict[str, str]) -> list[str]:
     """What is missing or wrong in a report (an empty list means complete).
 
     ``kb_texts`` maps every record ID to its card text in the original file.
-    With facts: all five sections are filled, every fact is a card's exact text
-    with a reference, and that reference's row in the Evidence table names the
-    same card. Without facts: the report says so and holds no card text.
+    With facts: each of the five sections holds only exact card texts, each
+    about the predicted animal, on that section's topic and followed by the
+    reference number of its own row in the Evidence table. Without facts: the
+    information section holds only the one-line reason.
     """
-    from agent import REPORT_SECTIONS, SUCCESS
+    from agent import REPORT_SECTIONS, SUCCESS, section_for
 
     report = state["report"]
     problems = [f"missing part: {part}" for part in REPORT_PARTS if part not in report]
+    if f"- Predicted animal: **{state['predicted_class']}**" not in report:
+        problems.append("wrong predicted animal")
+    if f"- Classification confidence: {state['confidence']:.1%} " not in report:
+        problems.append("wrong confidence")
+    if not report.partition("- Warnings:")[2].strip():
+        problems.append("no warning")
+    info = report.partition("## Retrieved animal information")[2].partition("\n## ")[0].strip()
+
     if state["status"] != SUCCESS:
+        if not re.fullmatch(r"_[^_\n]+_", info):
+            problems.append("the information section holds more than the reason for no facts")
         if any(text in report for text in kb_texts.values()):
             problems.append("facts given without a reliable prediction and evidence")
         if "_No knowledge-base passages were used._" not in report:
             problems.append("does not say that no passages were used")
         return problems
-    if not state.get("evidence_docs"):
-        problems.append("success report without evidence")
-    for section, _, _ in REPORT_SECTIONS:
-        body = report.partition(f"### {section}\n")[2].split("\n#")[0].strip()
-        if not body or body.startswith("_"):
-            problems.append(f"empty section: {section}")
+
+    # What each section must say, worked out from the evidence and the original cards.
+    expected = {section: [] for section, _, _ in REPORT_SECTIONS}
     for n, doc in enumerate(state.get("evidence_docs", []), start=1):
         record = doc["record_id"]
-        if f"{kb_texts.get(record, '?')} [{n}]" not in report:
-            problems.append(f"{record}: text is not the card's exact text with reference [{n}]")
+        if doc["animal_label"] != state["predicted_class"]:
+            problems.append(f"{record} is about another animal")
+        expected[section_for(doc["topic"])].append(f"{kb_texts.get(record, '?')} [{n}]")
         if f"| [{n}] | {record} |" not in report:
             problems.append(f"{record}: no row [{n}] in the Evidence table")
+    for section, facts in expected.items():
+        body = info.partition(f"### {section}\n")[2].partition("\n### ")[0].strip()
+        if not facts:
+            problems.append(f"empty section: {section}")
+        elif body != "\n".join(facts):
+            problems.append(f"{section}: text is not exactly its cards with their references")
     return problems
 
 

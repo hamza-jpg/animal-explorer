@@ -17,49 +17,49 @@ Only the `sample` group (random test photos) says how good the agent is. `hard` 
 | Cards about the animal in the photo | 210 of 210 (100.0%) | 0 of 42 (0.0%) | 0 of 0 | 10 of 10 (100.0%) |
 | Correct path through the graph | 40 of 40 (100.0%) | 20 of 20 (100.0%) | 10 of 10 (100.0%) | 10 of 10 (100.0%) |
 | Complete reports | 40 of 40 (100.0%) | 20 of 20 (100.0%) | 10 of 10 (100.0%) | 10 of 10 (100.0%) |
-| Seconds per photo: mean / median / max | 0.04 / 0.04 / 0.05 | 0.02 / 0.02 / 0.04 | 0.09 / 0.10 / 0.10 | 0.14 / 0.15 / 0.17 |
+| Seconds per photo: mean / median / max | 0.04 / 0.04 / 0.06 | 0.03 / 0.02 / 0.05 | 0.09 / 0.09 / 0.11 | 0.14 / 0.14 / 0.16 |
 
-First photo after starting the program: 2.4 s, because the model and the sentence embedder are loaded then. The times above are for photos after that.
+First photo after starting the program: 2.6 s, because the model and the sentence embedder are loaded then. The times above are for photos after that.
 
 ## sample
 
 | Row | True | Predicted | Confidence | Status | Cards kept | Path ok | Complete | Seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 34 | Butterfly | Butterfly | 100.0% | success | 6 | yes | yes | 0.05 |
+| 34 | Butterfly | Butterfly | 100.0% | success | 6 | yes | yes | 0.06 |
 | 201 | Butterfly | Butterfly | 100.0% | success | 6 | yes | yes | 0.05 |
-| 1139 | Butterfly | Butterfly | 99.5% | success | 6 | yes | yes | 0.04 |
-| 1312 | Butterfly | Butterfly | 100.0% | success | 6 | yes | yes | 0.04 |
+| 1139 | Butterfly | Butterfly | 99.5% | success | 6 | yes | yes | 0.05 |
+| 1312 | Butterfly | Butterfly | 100.0% | success | 6 | yes | yes | 0.05 |
 | 1863 | Cat | **Dog** (wrong) | 63.3% | uncertain | 0 | yes | yes | 0.02 |
 | 2006 | Cat | Cat | 91.0% | success | 5 | yes | yes | 0.03 |
-| 2032 | Cat | Cat | 100.0% | success | 5 | yes | yes | 0.03 |
+| 2032 | Cat | Cat | 100.0% | success | 5 | yes | yes | 0.04 |
 | 2103 | Cat | Cat | 100.0% | success | 5 | yes | yes | 0.03 |
-| 3243 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.03 |
-| 5109 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.03 |
+| 3243 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.04 |
+| 5109 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.04 |
 | 5338 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.03 |
 | 5344 | Chicken | Chicken | 100.0% | success | 5 | yes | yes | 0.03 |
-| 5937 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.04 |
-| 5949 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.04 |
-| 6171 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.04 |
-| 7273 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.04 |
-| 8221 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.03 |
-| 9039 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.03 |
-| 9133 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.03 |
-| 11075 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.03 |
+| 5937 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.05 |
+| 5949 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.05 |
+| 6171 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.05 |
+| 7273 | Cow | Cow | 100.0% | success | 6 | yes | yes | 0.05 |
+| 8221 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.04 |
+| 9039 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.04 |
+| 9133 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.04 |
+| 11075 | Dog | Dog | 100.0% | success | 5 | yes | yes | 0.04 |
 | 12455 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.03 |
-| 12753 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.03 |
-| 13369 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.03 |
-| 13439 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.03 |
-| 15291 | Horse | Horse | 100.0% | success | 5 | yes | yes | 0.03 |
-| 15666 | Horse | Horse | 98.9% | success | 5 | yes | yes | 0.03 |
+| 12753 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.05 |
+| 13369 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.04 |
+| 13439 | Elephant | Elephant | 100.0% | success | 5 | yes | yes | 0.04 |
+| 15291 | Horse | Horse | 100.0% | success | 5 | yes | yes | 0.04 |
+| 15666 | Horse | Horse | 98.9% | success | 5 | yes | yes | 0.04 |
 | 15831 | Horse | **Dog** (wrong) | 59.9% | uncertain | 0 | yes | yes | 0.02 |
-| 15874 | Horse | Horse | 100.0% | success | 5 | yes | yes | 0.03 |
-| 16461 | Sheep | Sheep | 100.0% | success | 6 | yes | yes | 0.04 |
-| 16758 | Sheep | Sheep | 86.8% | success | 6 | yes | yes | 0.04 |
-| 16812 | Sheep | Sheep | 99.8% | success | 6 | yes | yes | 0.04 |
-| 17053 | Sheep | Sheep | 100.0% | success | 6 | yes | yes | 0.04 |
-| 17449 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.04 |
-| 18500 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.04 |
-| 19253 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.03 |
+| 15874 | Horse | Horse | 100.0% | success | 5 | yes | yes | 0.04 |
+| 16461 | Sheep | Sheep | 100.0% | success | 6 | yes | yes | 0.05 |
+| 16758 | Sheep | Sheep | 86.8% | success | 6 | yes | yes | 0.06 |
+| 16812 | Sheep | Sheep | 99.8% | success | 6 | yes | yes | 0.05 |
+| 17053 | Sheep | Sheep | 100.0% | success | 6 | yes | yes | 0.05 |
+| 17449 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.05 |
+| 18500 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.05 |
+| 19253 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.05 |
 | 20356 | Spider | Spider | 100.0% | success | 6 | yes | yes | 0.04 |
 | 22279 | Squirrel | Squirrel | 99.8% | success | 6 | yes | yes | 0.04 |
 | 22500 | Squirrel | Squirrel | 100.0% | success | 6 | yes | yes | 0.04 |
@@ -70,7 +70,7 @@ First photo after starting the program: 2.4 s, because the model and the sentenc
 
 | Row | True | Predicted | Confidence | Status | Cards kept | Path ok | Complete | Seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1435 | Butterfly | **Spider** (wrong) | 100.0% | success | 6 | yes | yes | 0.04 |
+| 1435 | Butterfly | **Spider** (wrong) | 100.0% | success | 6 | yes | yes | 0.05 |
 | 1468 | Butterfly | **Chicken** (wrong) | 42.3% | uncertain | 0 | yes | yes | 0.02 |
 | 2430 | Cat | **Dog** (wrong) | 81.7% | uncertain | 0 | yes | yes | 0.02 |
 | 2722 | Cat | **Cow** (wrong) | 44.8% | uncertain | 0 | yes | yes | 0.02 |
@@ -95,28 +95,28 @@ First photo after starting the program: 2.4 s, because the model and the sentenc
 
 | Row | True | Predicted | Confidence | Status | Cards kept | Path ok | Complete | Seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 34 | Butterfly | Butterfly | 100.0% | no_evidence | 0 | yes | yes | 0.08 |
-| 2006 | Cat | Cat | 91.0% | no_evidence | 0 | yes | yes | 0.10 |
-| 3243 | Chicken | Chicken | 100.0% | no_evidence | 0 | yes | yes | 0.10 |
-| 5937 | Cow | Cow | 100.0% | no_evidence | 0 | yes | yes | 0.10 |
+| 34 | Butterfly | Butterfly | 100.0% | no_evidence | 0 | yes | yes | 0.11 |
+| 2006 | Cat | Cat | 91.0% | no_evidence | 0 | yes | yes | 0.09 |
+| 3243 | Chicken | Chicken | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
+| 5937 | Cow | Cow | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
 | 8221 | Dog | Dog | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
 | 12455 | Elephant | Elephant | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
-| 15291 | Horse | Horse | 100.0% | no_evidence | 0 | yes | yes | 0.10 |
-| 16461 | Sheep | Sheep | 100.0% | no_evidence | 0 | yes | yes | 0.07 |
-| 17449 | Spider | Spider | 100.0% | no_evidence | 0 | yes | yes | 0.08 |
-| 22279 | Squirrel | Squirrel | 99.8% | no_evidence | 0 | yes | yes | 0.10 |
+| 15291 | Horse | Horse | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
+| 16461 | Sheep | Sheep | 100.0% | no_evidence | 0 | yes | yes | 0.08 |
+| 17449 | Spider | Spider | 100.0% | no_evidence | 0 | yes | yes | 0.09 |
+| 22279 | Squirrel | Squirrel | 99.8% | no_evidence | 0 | yes | yes | 0.09 |
 
 ## one_card
 
 | Row | True | Predicted | Confidence | Status | Cards kept | Path ok | Complete | Seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 34 | Butterfly | Butterfly | 100.0% | no_evidence | 1 | yes | yes | 0.14 |
-| 2006 | Cat | Cat | 91.0% | no_evidence | 1 | yes | yes | 0.14 |
-| 3243 | Chicken | Chicken | 100.0% | no_evidence | 1 | yes | yes | 0.12 |
-| 5937 | Cow | Cow | 100.0% | no_evidence | 1 | yes | yes | 0.17 |
-| 8221 | Dog | Dog | 100.0% | no_evidence | 1 | yes | yes | 0.15 |
-| 12455 | Elephant | Elephant | 100.0% | no_evidence | 1 | yes | yes | 0.15 |
-| 15291 | Horse | Horse | 100.0% | no_evidence | 1 | yes | yes | 0.15 |
+| 34 | Butterfly | Butterfly | 100.0% | no_evidence | 1 | yes | yes | 0.11 |
+| 2006 | Cat | Cat | 91.0% | no_evidence | 1 | yes | yes | 0.16 |
+| 3243 | Chicken | Chicken | 100.0% | no_evidence | 1 | yes | yes | 0.14 |
+| 5937 | Cow | Cow | 100.0% | no_evidence | 1 | yes | yes | 0.12 |
+| 8221 | Dog | Dog | 100.0% | no_evidence | 1 | yes | yes | 0.14 |
+| 12455 | Elephant | Elephant | 100.0% | no_evidence | 1 | yes | yes | 0.11 |
+| 15291 | Horse | Horse | 100.0% | no_evidence | 1 | yes | yes | 0.14 |
 | 16461 | Sheep | Sheep | 100.0% | no_evidence | 1 | yes | yes | 0.15 |
-| 17449 | Spider | Spider | 100.0% | no_evidence | 1 | yes | yes | 0.15 |
-| 22279 | Squirrel | Squirrel | 99.8% | no_evidence | 1 | yes | yes | 0.13 |
+| 17449 | Spider | Spider | 100.0% | no_evidence | 1 | yes | yes | 0.14 |
+| 22279 | Squirrel | Squirrel | 99.8% | no_evidence | 1 | yes | yes | 0.15 |

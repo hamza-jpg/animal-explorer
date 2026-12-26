@@ -1,5 +1,5 @@
 {
-  "run_id": "20261226T113413Z",
+  "run_id": "20261226T113639Z",
   "task": "evaluate_agent",
   "date": "2026-12-26",
   "seed": 42,
@@ -7,7 +7,7 @@
   "threshold": 0.84,
   "top_k": 5,
   "hardware": "4-core CPU, Python 3.13.18, PyTorch 2.14.1+cu130",
-  "cold_start_seconds": 2.42,
+  "cold_start_seconds": 2.64,
   "groups": {
     "sample": {
       "photos": 40,
@@ -29,11 +29,11 @@
       "cards_about_prediction": 210,
       "cards_about_photo": 210,
       "seconds": {
-        "mean": 0.035,
-        "median": 0.035,
-        "max": 0.049,
-        "classifier_mean": 0.017,
-        "search_mean_when_used": 0.015
+        "mean": 0.041,
+        "median": 0.038,
+        "max": 0.061,
+        "classifier_mean": 0.018,
+        "search_mean_when_used": 0.021
       }
     },
     "hard": {
@@ -56,9 +56,9 @@
       "cards_about_prediction": 42,
       "cards_about_photo": 0,
       "seconds": {
-        "mean": 0.024,
-        "median": 0.02,
-        "max": 0.037,
+        "mean": 0.025,
+        "median": 0.019,
+        "max": 0.048,
         "classifier_mean": 0.017,
         "search_mean_when_used": 0.012
       }
@@ -83,11 +83,11 @@
       "cards_about_prediction": 0,
       "cards_about_photo": 0,
       "seconds": {
-        "mean": 0.092,
-        "median": 0.096,
-        "max": 0.103,
-        "classifier_mean": 0.019,
-        "search_mean_when_used": 0.067
+        "mean": 0.09,
+        "median": 0.088,
+        "max": 0.11,
+        "classifier_mean": 0.018,
+        "search_mean_when_used": 0.066
       }
     },
     "one_card": {
@@ -110,11 +110,11 @@
       "cards_about_prediction": 10,
       "cards_about_photo": 10,
       "seconds": {
-        "mean": 0.143,
-        "median": 0.146,
-        "max": 0.167,
-        "classifier_mean": 0.019,
-        "search_mean_when_used": 0.119
+        "mean": 0.136,
+        "median": 0.139,
+        "max": 0.157,
+        "classifier_mean": 0.024,
+        "search_mean_when_used": 0.106
       }
     }
   }

@@ -10,12 +10,12 @@ reports are in `sample_reports/`.
 | Question | Answer |
 | --- | --- |
 | Is the animal right? | 38 of 40 random test photos (95%). The sample is small (95% interval about 83% to 99%), so this agrees with 96.5% on the full test split. |
-| Are the retrieved cards relevant? | All 210 cards used in the sample are about the animal in the photo, at a cosine distance of 0.6 or less. This is by design: the search only looks at the predicted animal's cards. So the cards are exactly as right as the prediction: for the 8 confident mistakes in the hard group, 0 of 42 cards fit the photo. |
-| Are the reports complete? | 40 of 40. All five sections are filled and every fact is a card's exact text with a correct reference. The reports without facts say why. |
+| Are the retrieved cards relevant? | All 210 cards used in the sample are about the animal in the photo, at a cosine distance of at most about 0.48. This is by design: the search only looks at the predicted animal's cards, so the 38 full reports repeat 10 different searches (search quality is measured in `retrieval_report.md`). So the cards are exactly as right as the prediction: for the 8 confident mistakes in the hard group, 0 of 42 cards fit the photo. |
+| Are the reports complete? | 40 of 40. In the 38 full reports all five sections are filled and hold nothing but exact card texts on that topic, each with a correct reference. The reports without facts say why. |
 | Does the workflow take the right turns? | 80 of 80 runs. The expected path is worked out separately from the confidence and the number of cards available. |
 | Low confidence? | 2 sample photos fell below 0.84. Both guesses were wrong, and both reports said "uncertain" and gave no facts. In the hard group 12 of 20 mistakes were stopped this way. |
 | Missing evidence? | 20 of 20 runs searched twice (the fallback) and then said there was not enough evidence, both with no cards and with one card (two are needed). |
-| How long? | About 0.04 s per photo, about 0.1 s with the fallback, about 2.5 s for the first photo (loading the models). 4-core CPU, LangSmith off. |
+| How long? | About 0.04 s per photo, 0.09 to 0.14 s with the fallback, about 2.5 s for the first photo (loading the models). 4-core CPU, LangSmith off. |
 
 ## Three successes
 
@@ -27,7 +27,7 @@ reports are in `sample_reports/`.
    at 35.6%. That is below 0.84, so the agent skipped the search and wrote an
    "uncertain" report that lists Cat as the other guess. Without this check the
    reader would have received a page of dog facts (`sample_cat_row1863.md`).
-3. **No facts rather than made-up facts.** Row 16461, a sheep recognised at
+3. **No facts rather than made-up facts.** Row 16461, two pictures side by side (a real sheep and a computer-drawn one), recognised at
    100.0%, with the sheep cards removed. The first search found nothing, the
    fallback found only other animals' cards, `check_evidence` rejected them and
    the report says there is not enough evidence. It did not borrow cow facts.

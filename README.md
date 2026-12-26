@@ -281,7 +281,9 @@ augmentation) and writes:
   predicted animal, confidence), for the failure analysis in Phase 8;
 - one `evaluate_test` line appended to `results/experiments.jsonl`.
 
-**The test set is used once.** `evaluate.py` is the only file that unlocks the
+**The full test set is scored once.** (Later, [Task 8](#end-to-end-evaluation-task-8)
+runs the finished agent on 40 random test photos and 20 known mistakes, with
+nothing tuned on the results.) `evaluate.py` is the only file that unlocks the
 test split (`data.split_indices(..., allow_test=True)`; a test fails if any
 other file in `src/` does). If `results/test_metrics.json` already exists it
 refuses to run again unless `--force` is given, so the test set cannot quietly
@@ -773,8 +775,14 @@ discussion of successes and failures is in
 | Correct path through the graph | 40 of 40 | 20 of 20 | 10 of 10 | 10 of 10 |
 | Complete report | 40 of 40 | 20 of 20 | 10 of 10 | 10 of 10 |
 
+The card row needs care. The search depends only on the predicted animal, so
+the 38 full reports repeat 10 different searches, and the agent's own filter
+guarantees that the cards match the *prediction*. The row therefore mostly
+says that the predictions were right. Search quality itself is measured in
+[`results/retrieval_report.md`](results/retrieval_report.md).
+
 Time: about 0.04 s per photo on a 4-core CPU (the slowest `sample` photo took
-under 0.1 s), about 0.1 s when the fallback search runs, and about 2.5 s for
+under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.5 s for
 the first photo because the models are loaded then. LangSmith was off.
 
 **What it means.** The flowchart always did what it should; the weak spot is a
@@ -786,11 +794,12 @@ on the full test split.
 
 **Test-set rules.** The sample is drawn by `evaluate.sample_test_rows` (still
 the only file that unlocks the test split), before any photo is looked at, and
-may use at most a tenth of the split. Nothing was tuned on these results: the
+may use at most a tenth of the split. The 20 `hard` photos were chosen from the
+saved test mistakes, only to study failures. Nothing was tuned on these results: the
 model, threshold and search settings were fixed in earlier phases.
 
 `tests/test_evaluate_agent.py` checks the checker: that it notices a wrong
-path, an empty section, a changed fact, a wrong reference and facts in an
+path, an empty section, a changed or added fact, swapped sections, a wrong reference and facts in an
 uncertain report, that the sample is seeded, balanced and test-only, and that
 removed cards are put back.
 

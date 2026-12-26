@@ -19,7 +19,9 @@ looks at each of the 3,534 test photos once and guesses the animal. We count:
 This is the only file that may open the test split
 (``data.split_indices(..., allow_test=True)``). It runs once: if
 results/test_metrics.json already exists it stops, unless ``--force`` is given,
-so the test set cannot quietly become a second validation set.
+so the test set cannot quietly become a second validation set. Afterwards Task 8
+(src/evaluate_agent.py) runs the finished agent on a small sample of these photos
+(``sample_test_rows``); nothing is tuned on either result.
 
 Run:  python src/evaluate.py                 (the real, one-time evaluation)
       python src/evaluate.py --limit 100     (quick smoke run; writes smoke_* files)
@@ -256,7 +258,7 @@ def make_test_loader(
     from model import eval_transform
     from train import AnimalsSubset
 
-    rows = split_indices(split, "test", allow_test=True)  # the one place this is allowed
+    rows = split_indices(split, "test", allow_test=True)  # only allowed in this file
     if limit:
         if limit > max(1, len(rows) // 10):
             raise ValueError(
