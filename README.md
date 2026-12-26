@@ -893,8 +893,8 @@ wrote.
 - Unit tests and an end-to-end test run on every pull request.
 - The numbers in this README and in the report come from result files written by
   the scripts in `src/`, which are kept in `results/`.
-- The test split is locked in code, so it could not be used for training or for
-  choosing the model.
+- The test split is locked in code, so it cannot be used by accident for training
+  or for choosing the model.
 
 **What AI is not used for.** The application does not call Claude or any
 other paid API. The classifier, the embeddings and the search are open-source
