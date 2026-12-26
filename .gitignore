@@ -24,6 +24,8 @@ checkpoints/
 *.pt
 *.pth
 *.ckpt
+# The final trained model is committed so a fresh clone runs without training
+!models/best_model.pt
 
 # OS / editor
 .DS_Store

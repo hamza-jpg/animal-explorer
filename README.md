@@ -19,11 +19,11 @@ The technical report is [`report.pdf`](report.pdf).
 | Source code | `src/` |
 | Installation and execution instructions | [Setup](#setup), [Run](#run) |
 | Training configuration and split | [Training](#training-task-2), [Dataset split](#dataset-split), `src/config.py`, `results/split.csv` |
-| Trained model or how to get it | [Quick start](#quick-start-from-nothing-to-a-report) |
+| Trained model | `models/best_model.pt`, [Quick start](#quick-start-from-nothing-to-a-report) |
 | ChromaDB indexing and retrieval | `src/build_vector_db.py`, `src/retrieve.py`, `results/retrieval_report.md` |
 | Compiled LangGraph application | `src/agent.py` (`build_graph`), run by `src/main.py` |
 | Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
-| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_traces.md` |
+| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_screenshots/`, `results/langsmith_traces.md` |
 | Model evaluation | [Evaluation](#evaluation-task-2), `results/test_metrics.json`, `results/confusion_matrix.png`, `results/training_curves.png` |
 | End-to-end evaluation | [End-to-end evaluation](#end-to-end-evaluation-task-8), `results/agent_eval.md`, `results/agent_eval_analysis.md` |
 | At least five generated reports | `results/sample_reports/` |
@@ -48,7 +48,7 @@ src/
   record_traces.py    # Task 6: records the 3 required LangSmith traces
   evaluate_agent.py   # Task 8: the whole agent on 40 held-out test photos
 knowledge_base/       # provided KB (JSONL is the ingestion source)
-models/               # checkpoints (not committed)
+models/               # best_model.pt, the trained model (other checkpoints are not committed)
 results/              # curves, confusion matrix, graph, sample reports
 docs/                 # assignment diagrams, report source (report.md) and its PDF builder
 report.pdf            # the technical report
@@ -92,14 +92,15 @@ switch tracing on (see [LangSmith tracing](#langsmith-tracing-task-6)).
 ### Quick start: from nothing to a report
 
 ```bash
-python src/train.py                    # makes models/best_model.pt (~80 min on a CPU, faster on a GPU)
 python src/build_vector_db.py          # makes chroma_db/ (~20 s)
 python src/main.py path/to/photo.jpg   # prints the report
 ```
 
-The trained model (43 MB) is not in git, so the first command creates it. The
-free Colab notebook `notebooks/train_colab.ipynb` does the same on a GPU. If you
-already have `best_model.pt`, put it in `models/` and skip that command.
+No training is needed: the trained model (`models/best_model.pt`, 43 MB) comes
+with the repository. To train it yourself, run `python src/train.py` (about 80
+minutes on a CPU, faster on a GPU) or use the free Colab notebook
+`notebooks/train_colab.ipynb`. Training replaces the file; `git checkout
+models/best_model.pt` brings the original back.
 
 ## Development
 
@@ -210,7 +211,7 @@ test photos are never shown to it.
 Each run writes:
 
 - `models/best_model.pt`: weights of the best epoch, with the class names,
-  image size, epoch and its validation macro F1 (not committed; about 43 MB);
+  image size, epoch and its validation macro F1 (43 MB; the final one is committed);
 - `results/experiments.jsonl`: one JSON line per run with the settings, hardware
   and library versions, train/val loss, val accuracy and val macro F1 for every
   epoch, and the best epoch. Runs are appended, never overwritten;
@@ -296,8 +297,7 @@ starts memorising training photos instead of learning more about animals
 the last one. These are validation numbers; the test-split scores are in
 [Evaluation](#evaluation-task-2) below.
 
-The checkpoint is not in git (43 MB). Re-create it with `python src/train.py`
-(or the Colab notebook); it is written to `models/best_model.pt`.
+The checkpoint from this run is in the repository as `models/best_model.pt`.
 
 CI runs on Python 3.12.
 
@@ -730,6 +730,19 @@ scans the whole history.
 [uncertain](https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r),
 [missing evidence](https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r).
 Recorded on 26 December 2026; details in `results/langsmith_traces.md`.
+LangSmith may delete traces after some time, so screenshots are kept here too.
+
+Success: every step ran once.
+
+![LangSmith trace of the success case](results/langsmith_screenshots/trace_success.png)
+
+Uncertain: straight from the confidence check to the report, no search.
+
+![LangSmith trace of the uncertain case](results/langsmith_screenshots/trace_uncertain.png)
+
+Missing evidence: the search ran twice, then the agent gave up.
+
+![LangSmith trace of the missing-evidence case](results/langsmith_screenshots/trace_missing_evidence.png)
 
 `src/record_traces.py` runs the real agent (real model, real ChromaDB) on
 three validation photos (never test photos), picked from
@@ -893,8 +906,8 @@ wrote.
 - Unit tests and an end-to-end test run on every pull request.
 - The numbers in this README and in the report come from result files written by
   the scripts in `src/`, which are kept in `results/`.
-- The test split is locked in code, so it could not be used for training or for
-  choosing the model.
+- The test split is locked in code, so it cannot be used by accident for training
+  or for choosing the model.
 
 **What AI is not used for.** The application does not call Claude or any
 other paid API. The classifier, the embeddings and the search are open-source

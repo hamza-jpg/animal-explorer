@@ -33,3 +33,11 @@ Clear photo of a sheep, searched in a temporary knowledge base without the Sheep
 - Path: classify_image -> check_prediction -> retrieve_information -> check_evidence -> retrieve_information -> check_evidence -> generate_report -> finish
 - Evidence used: none
 - Report: `results/sample_reports/trace_missing_evidence.md`
+
+## Screenshots
+
+Added by hand; running `record_traces.py` again rewrites this file without this section.
+
+- [success](langsmith_screenshots/trace_success.png)
+- [uncertain](langsmith_screenshots/trace_uncertain.png)
+- [missing_evidence](langsmith_screenshots/trace_missing_evidence.png)
