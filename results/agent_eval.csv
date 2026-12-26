@@ -1,0 +1,81 @@
+group,row,true,predicted,confidence,correct,status,path_ok,steps,searches,cards_used,cards_about_prediction,cards_about_photo,max_distance,report_complete,problems,records,seconds,classifier_s,search_s
+sample,34,Butterfly,Butterfly,0.9999,True,success,True,6,1,6,6,6,0.332,True,,KB-01-02 KB-01-06 KB-01-01 KB-01-04 KB-01-05 KB-01-03,0.0606,0.0229,0.0338
+sample,201,Butterfly,Butterfly,0.9999,True,success,True,6,1,6,6,6,0.332,True,,KB-01-02 KB-01-06 KB-01-01 KB-01-04 KB-01-05 KB-01-03,0.0545,0.0213,0.0294
+sample,1139,Butterfly,Butterfly,0.9945,True,success,True,6,1,6,6,6,0.332,True,,KB-01-02 KB-01-06 KB-01-01 KB-01-04 KB-01-05 KB-01-03,0.0494,0.0188,0.0271
+sample,1312,Butterfly,Butterfly,1.0,True,success,True,6,1,6,6,6,0.332,True,,KB-01-02 KB-01-06 KB-01-01 KB-01-04 KB-01-05 KB-01-03,0.048,0.0174,0.0271
+sample,1863,Cat,Dog,0.6335,False,uncertain,True,4,0,0,0,0,,True,,,0.0204,0.0181,0.0
+sample,2006,Cat,Cat,0.9096,True,success,True,6,1,5,5,5,0.439,True,,KB-02-01 KB-02-03 KB-02-02 KB-02-05 KB-02-04,0.0347,0.0168,0.0147
+sample,2032,Cat,Cat,1.0,True,success,True,6,1,5,5,5,0.439,True,,KB-02-01 KB-02-03 KB-02-02 KB-02-05 KB-02-04,0.0358,0.0175,0.0151
+sample,2103,Cat,Cat,1.0,True,success,True,6,1,5,5,5,0.439,True,,KB-02-01 KB-02-03 KB-02-02 KB-02-05 KB-02-04,0.0349,0.0173,0.0143
+sample,3243,Chicken,Chicken,0.9998,True,success,True,6,1,5,5,5,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0358,0.0177,0.0148
+sample,5109,Chicken,Chicken,1.0,True,success,True,6,1,5,5,5,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0375,0.0191,0.0152
+sample,5338,Chicken,Chicken,1.0,True,success,True,6,1,5,5,5,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0347,0.0169,0.0146
+sample,5344,Chicken,Chicken,1.0,True,success,True,6,1,5,5,5,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0349,0.0175,0.0142
+sample,5937,Cow,Cow,1.0,True,success,True,6,1,6,6,6,0.423,True,,KB-04-04 KB-04-01 KB-04-03 KB-04-02 KB-04-06 KB-04-05,0.0477,0.0175,0.0268
+sample,5949,Cow,Cow,1.0,True,success,True,6,1,6,6,6,0.423,True,,KB-04-04 KB-04-01 KB-04-03 KB-04-02 KB-04-06 KB-04-05,0.0496,0.0182,0.0279
+sample,6171,Cow,Cow,1.0,True,success,True,6,1,6,6,6,0.423,True,,KB-04-04 KB-04-01 KB-04-03 KB-04-02 KB-04-06 KB-04-05,0.048,0.0178,0.0267
+sample,7273,Cow,Cow,1.0,True,success,True,6,1,6,6,6,0.423,True,,KB-04-04 KB-04-01 KB-04-03 KB-04-02 KB-04-06 KB-04-05,0.0485,0.018,0.0269
+sample,8221,Dog,Dog,1.0,True,success,True,6,1,5,5,5,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.0379,0.0179,0.0167
+sample,9039,Dog,Dog,1.0,True,success,True,6,1,5,5,5,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.0375,0.0179,0.016
+sample,9133,Dog,Dog,1.0,True,success,True,6,1,5,5,5,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.0359,0.0174,0.0151
+sample,11075,Dog,Dog,1.0,True,success,True,6,1,5,5,5,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.038,0.0184,0.0162
+sample,12455,Elephant,Elephant,1.0,True,success,True,6,1,5,5,5,0.42,True,,KB-06-02 KB-06-03 KB-06-01 KB-06-06 KB-06-04,0.0349,0.0166,0.0151
+sample,12753,Elephant,Elephant,1.0,True,success,True,6,1,5,5,5,0.42,True,,KB-06-02 KB-06-03 KB-06-01 KB-06-06 KB-06-04,0.0502,0.0191,0.0264
+sample,13369,Elephant,Elephant,1.0,True,success,True,6,1,5,5,5,0.42,True,,KB-06-02 KB-06-03 KB-06-01 KB-06-06 KB-06-04,0.0362,0.0179,0.0149
+sample,13439,Elephant,Elephant,1.0,True,success,True,6,1,5,5,5,0.42,True,,KB-06-02 KB-06-03 KB-06-01 KB-06-06 KB-06-04,0.0366,0.0182,0.015
+sample,15291,Horse,Horse,1.0,True,success,True,6,1,5,5,5,0.394,True,,KB-07-01 KB-07-06 KB-07-03 KB-07-04 KB-07-02,0.037,0.0178,0.0159
+sample,15666,Horse,Horse,0.9889,True,success,True,6,1,5,5,5,0.394,True,,KB-07-01 KB-07-06 KB-07-03 KB-07-04 KB-07-02,0.0351,0.0176,0.0142
+sample,15831,Horse,Dog,0.5991,False,uncertain,True,4,0,0,0,0,,True,,,0.0198,0.0175,0.0
+sample,15874,Horse,Horse,1.0,True,success,True,6,1,5,5,5,0.394,True,,KB-07-01 KB-07-06 KB-07-03 KB-07-04 KB-07-02,0.0357,0.0175,0.0148
+sample,16461,Sheep,Sheep,1.0,True,success,True,6,1,6,6,6,0.402,True,,KB-08-04 KB-08-02 KB-08-03 KB-08-01 KB-08-05 KB-08-06,0.0484,0.0177,0.0273
+sample,16758,Sheep,Sheep,0.8682,True,success,True,6,1,6,6,6,0.402,True,,KB-08-04 KB-08-02 KB-08-03 KB-08-01 KB-08-05 KB-08-06,0.0602,0.0297,0.027
+sample,16812,Sheep,Sheep,0.998,True,success,True,6,1,6,6,6,0.402,True,,KB-08-04 KB-08-02 KB-08-03 KB-08-01 KB-08-05 KB-08-06,0.0486,0.018,0.027
+sample,17053,Sheep,Sheep,1.0,True,success,True,6,1,6,6,6,0.402,True,,KB-08-04 KB-08-02 KB-08-03 KB-08-01 KB-08-05 KB-08-06,0.0475,0.0174,0.0268
+sample,17449,Spider,Spider,1.0,True,success,True,6,1,6,6,6,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0469,0.0175,0.026
+sample,18500,Spider,Spider,1.0,True,success,True,6,1,6,6,6,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0462,0.0168,0.0262
+sample,19253,Spider,Spider,0.9999,True,success,True,6,1,6,6,6,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0474,0.0191,0.0248
+sample,20356,Spider,Spider,1.0,True,success,True,6,1,6,6,6,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0433,0.018,0.0218
+sample,22279,Squirrel,Squirrel,0.9979,True,success,True,6,1,6,6,6,0.375,True,,KB-10-05 KB-10-01 KB-10-04 KB-10-02 KB-10-03 KB-10-06,0.0367,0.0172,0.0162
+sample,22500,Squirrel,Squirrel,1.0,True,success,True,6,1,6,6,6,0.375,True,,KB-10-05 KB-10-01 KB-10-04 KB-10-02 KB-10-03 KB-10-06,0.0366,0.0173,0.0161
+sample,22759,Squirrel,Squirrel,1.0,True,success,True,6,1,6,6,6,0.375,True,,KB-10-05 KB-10-01 KB-10-04 KB-10-02 KB-10-03 KB-10-06,0.035,0.0167,0.0152
+sample,22964,Squirrel,Squirrel,1.0,True,success,True,6,1,6,6,6,0.375,True,,KB-10-05 KB-10-01 KB-10-04 KB-10-02 KB-10-03 KB-10-06,0.041,0.0174,0.0196
+hard,1435,Butterfly,Spider,1.0,False,success,True,6,1,6,6,0,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0477,0.0221,0.0214
+hard,1468,Butterfly,Chicken,0.4227,False,uncertain,True,4,0,0,0,0,,True,,,0.0203,0.0182,0.0
+hard,2430,Cat,Dog,0.817,False,uncertain,True,4,0,0,0,0,,True,,,0.019,0.0169,0.0
+hard,2722,Cat,Cow,0.4475,False,uncertain,True,4,0,0,0,0,,True,,,0.0184,0.0164,0.0
+hard,3852,Chicken,Spider,0.9962,False,success,True,6,1,6,6,0,0.419,True,,KB-09-02 KB-09-01 KB-09-06 KB-09-03 KB-09-05 KB-09-04,0.0355,0.0155,0.0167
+hard,3364,Chicken,Dog,0.4252,False,uncertain,True,4,0,0,0,0,,True,,,0.0187,0.0167,0.0
+hard,6877,Cow,Chicken,0.9943,False,success,True,6,1,5,5,0,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0293,0.0164,0.0098
+hard,6638,Cow,Horse,0.4288,False,uncertain,True,4,0,0,0,0,,True,,,0.0187,0.0166,0.0
+hard,9733,Dog,Chicken,0.9999,False,success,True,6,1,5,5,0,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0308,0.0176,0.01
+hard,12401,Dog,Sheep,0.5275,False,uncertain,True,4,0,0,0,0,,True,,,0.0188,0.0167,0.0
+hard,12969,Elephant,Chicken,0.9326,False,success,True,6,1,5,5,0,0.482,True,,KB-03-01 KB-03-06 KB-03-03 KB-03-02 KB-03-04,0.0308,0.0168,0.0108
+hard,12470,Elephant,Squirrel,0.2069,False,uncertain,True,4,0,0,0,0,,True,,,0.0195,0.0173,0.0
+hard,15230,Horse,Dog,0.9724,False,success,True,6,1,5,5,0,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.0297,0.0167,0.0099
+hard,14109,Horse,Dog,0.4777,False,uncertain,True,4,0,0,0,0,,True,,,0.0183,0.0162,0.0
+hard,17020,Sheep,Dog,0.9643,False,success,True,6,1,5,5,0,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.0299,0.0167,0.01
+hard,16657,Sheep,Cat,0.361,False,uncertain,True,4,0,0,0,0,,True,,,0.0191,0.017,0.0
+hard,21343,Spider,Chicken,0.7946,False,uncertain,True,4,0,0,0,0,,True,,,0.0192,0.0169,0.0
+hard,19153,Spider,Butterfly,0.4806,False,uncertain,True,4,0,0,0,0,,True,,,0.0186,0.0166,0.0
+hard,23449,Squirrel,Dog,0.933,False,success,True,6,1,5,5,0,0.444,True,,KB-05-01 KB-05-02 KB-05-03 KB-05-04 KB-05-06,0.03,0.0172,0.0097
+hard,23479,Squirrel,Dog,0.5297,False,uncertain,True,4,0,0,0,0,,True,,,0.019,0.0169,0.0
+no_cards,34,Butterfly,Butterfly,0.9999,True,no_evidence,True,8,2,0,0,0,,True,,,0.1101,0.018,0.0857
+no_cards,2006,Cat,Cat,0.9096,True,no_evidence,True,8,2,0,0,0,,True,,,0.0939,0.0178,0.0708
+no_cards,3243,Chicken,Chicken,0.9998,True,no_evidence,True,8,2,0,0,0,,True,,,0.0854,0.0189,0.061
+no_cards,5937,Cow,Cow,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.0866,0.0194,0.0621
+no_cards,8221,Dog,Dog,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.091,0.0185,0.0673
+no_cards,12455,Elephant,Elephant,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.0912,0.019,0.067
+no_cards,15291,Horse,Horse,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.0861,0.0184,0.0625
+no_cards,16461,Sheep,Sheep,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.0776,0.0184,0.0539
+no_cards,17449,Spider,Spider,1.0,True,no_evidence,True,8,2,0,0,0,,True,,,0.0879,0.0183,0.0643
+no_cards,22279,Squirrel,Squirrel,0.9979,True,no_evidence,True,8,2,0,0,0,,True,,,0.0888,0.0178,0.066
+one_card,34,Butterfly,Butterfly,0.9999,True,no_evidence,True,8,2,1,1,1,0.277,True,,KB-01-01,0.1077,0.0181,0.0839
+one_card,2006,Cat,Cat,0.9096,True,no_evidence,True,8,2,1,1,1,0.329,True,,KB-02-01,0.1566,0.0193,0.1312
+one_card,3243,Chicken,Chicken,0.9998,True,no_evidence,True,8,2,1,1,1,0.305,True,,KB-03-01,0.1392,0.0381,0.0951
+one_card,5937,Cow,Cow,1.0,True,no_evidence,True,8,2,1,1,1,0.331,True,,KB-04-01,0.122,0.0184,0.0976
+one_card,8221,Dog,Dog,1.0,True,no_evidence,True,8,2,1,1,1,0.366,True,,KB-05-01,0.1384,0.0422,0.089
+one_card,12455,Elephant,Elephant,1.0,True,no_evidence,True,8,2,1,1,1,0.325,True,,KB-06-01,0.1137,0.0229,0.0851
+one_card,15291,Horse,Horse,1.0,True,no_evidence,True,8,2,1,1,1,0.288,True,,KB-07-01,0.1425,0.0185,0.1181
+one_card,16461,Sheep,Sheep,1.0,True,no_evidence,True,8,2,1,1,1,0.337,True,,KB-08-01,0.1521,0.0271,0.1189
+one_card,17449,Spider,Spider,1.0,True,no_evidence,True,8,2,1,1,1,0.318,True,,KB-09-01,0.1367,0.0195,0.1111
+one_card,22279,Squirrel,Squirrel,0.9979,True,no_evidence,True,8,2,1,1,1,0.326,True,,KB-10-01,0.1541,0.0189,0.1292

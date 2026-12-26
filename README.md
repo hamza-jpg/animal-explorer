@@ -32,6 +32,7 @@ src/
   agent.py            # Tasks 4, 5, 7: LangGraph workflow, routes, report template
   main.py             # entry point: python src/main.py photo.jpg
   record_traces.py    # Task 6: records the 3 required LangSmith traces
+  evaluate_agent.py   # Task 8: the whole agent on 40 held-out test photos
 knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
@@ -87,6 +88,7 @@ python src/calibrate_threshold.py           # picks the confidence threshold on 
 python src/agent.py --export                # writes results/langgraph_workflow.mmd and .png
 python src/main.py path/to/image.jpg        # runs the agent and prints the report
 python src/record_traces.py --share         # the 3 LangSmith traces (needs a key in .env)
+python src/evaluate_agent.py                # end-to-end evaluation on 40 test photos (~15 s)
 ```
 
 ## Reproducibility
@@ -279,7 +281,9 @@ augmentation) and writes:
   predicted animal, confidence), for the failure analysis in Phase 8;
 - one `evaluate_test` line appended to `results/experiments.jsonl`.
 
-**The test set is used once.** `evaluate.py` is the only file that unlocks the
+**The full test set is scored once.** (Later, [Task 8](#end-to-end-evaluation-task-8)
+runs the finished agent on 40 random test photos and 20 known mistakes, with
+nothing tuned on the results.) `evaluate.py` is the only file that unlocks the
 test split (`data.split_indices(..., allow_test=True)`; a test fails if any
 other file in `src/` does). If `results/test_metrics.json` already exists it
 refuses to run again unless `--force` is given, so the test set cannot quietly
@@ -634,7 +638,8 @@ When there are no facts the report says why instead of leaving gaps:
 
 Sample reports from the real model and ChromaDB are in
 `results/sample_reports/` (`trace_success.md`, `trace_uncertain.md`,
-`trace_missing_evidence.md`; Phase 8 adds more).
+`trace_missing_evidence.md`, and 30 more from the
+[end-to-end evaluation](#end-to-end-evaluation-task-8)).
 
 ## LangSmith tracing (Task 6)
 
@@ -739,6 +744,64 @@ validation rows (from `results/split.csv`), that the uncertain one really was
 below the threshold on validation, that the script stops before doing
 anything without a key (or with the placeholder key), that its settings never
 contain the key, the summary file, and the `.env` and key checks above.
+
+## End-to-end evaluation (Task 8)
+
+**In plain words.** Phase 4 tested only the part that names the animal. This
+tests the whole machine: photo in, report out, on photos the model never
+learned from. For every photo a script checks: was the animal right, were the
+fact cards about that animal, is the report complete, did the flowchart take
+the right turns, and how long did it take?
+
+`python src/evaluate_agent.py` writes `results/agent_eval.md` (all tables),
+`results/agent_eval.csv` (one row per run) and `results/agent_eval.json`. The
+discussion of successes and failures is in
+[`results/agent_eval_analysis.md`](results/agent_eval_analysis.md).
+
+| Group | Photos | Why |
+| --- | --- | --- |
+| `sample` | 40 test photos, 4 per animal, drawn at random with seed 42 | The fair score |
+| `hard` | 20 known classifier mistakes from `results/test_mistakes.csv` (per animal, the one it was most sure of and the one it was least sure of) | Shows what happens when the classifier is wrong; chosen because they are wrong, so not a score |
+| `no_cards`, `one_card` | 10 confident `sample` photos each, one per animal, with none or only one of that animal's six cards left in a temporary knowledge base | Missing evidence, which cannot happen with the full knowledge base |
+
+| Check | `sample` | `hard` | `no_cards` | `one_card` |
+| --- | --- | --- | --- | --- |
+| Animal right | **38 of 40 (95%)** | 0 of 20 | 10 of 10 | 10 of 10 |
+| Full report, right animal | 38 | 0 | 0 | 0 |
+| Full report, wrong animal | **0** | 8 | 0 | 0 |
+| "Uncertain" report | 2 (both wrong guesses) | 12 | 0 | 0 |
+| "No evidence" report | 0 | 0 | 10 | 10 |
+| Cards about the animal in the photo | 210 of 210 | 0 of 42 | none found | 10 of 10 |
+| Correct path through the graph | 40 of 40 | 20 of 20 | 10 of 10 | 10 of 10 |
+| Complete report | 40 of 40 | 20 of 20 | 10 of 10 | 10 of 10 |
+
+The card row needs care. The search depends only on the predicted animal, so
+the 38 full reports repeat 10 different searches, and the agent's own filter
+guarantees that the cards match the *prediction*. The row therefore mostly
+says that the predictions were right. Search quality itself is measured in
+[`results/retrieval_report.md`](results/retrieval_report.md).
+
+Time: about 0.04 s per photo on a 4-core CPU (the slowest `sample` photo took
+under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.5 s for
+the first photo because the models are loaded then. LangSmith was off.
+
+**What it means.** The flowchart always did what it should; the weak spot is a
+classifier that is wrong *and* sure. Then the search faithfully finds cards
+about the wrong animal and the report looks perfect. On the full test set 35
+of the 122 mistakes are at or above the 0.84 line, so about 1 photo in 100
+would get such a report. 40 photos is a small sample: 95% here fits the 96.5%
+on the full test split.
+
+**Test-set rules.** The sample is drawn by `evaluate.sample_test_rows` (still
+the only file that unlocks the test split), before any photo is looked at, and
+may use at most a tenth of the split. The 20 `hard` photos were chosen from the
+saved test mistakes, only to study failures. Nothing was tuned on these results: the
+model, threshold and search settings were fixed in earlier phases.
+
+`tests/test_evaluate_agent.py` checks the checker: that it notices a wrong
+path, an empty section, a changed or added fact, swapped sections, a wrong reference and facts in an
+uncertain report, that the sample is seeded, balanced and test-only, and that
+removed cards are put back.
 
 ## Acknowledgements
 
