@@ -4,7 +4,7 @@ lang: en
 ---
 
 <p class="byline">CSE 3123 Mathematical Methods in Artificial Intelligence, homework report<br>
-Hamza (GitHub: hamza-jpg) · 26 December 2026<br>
+Mehmet Hamza Öğretmiş (GitHub: hamza-jpg) · 26 December 2026<br>
 Code: <a href="https://github.com/hamza-jpg/animal-explorer">github.com/hamza-jpg/animal-explorer</a></p>
 
 ## 1. Summary
