@@ -13,5 +13,6 @@ th, td { text-align: left; padding: 3.5pt 6pt; border-bottom: 0.5pt solid #cfd6d
 th { border-bottom: 1pt solid #1c2430; }
 figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
 figure img { width: 88%; }
+figure img.wide { width: 100%; }
 figure img.tall { width: auto; height: 92mm; }
 figcaption { font-size: 9pt; color: #4b5665; }

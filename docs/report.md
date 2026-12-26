@@ -85,7 +85,7 @@ Macro precision is 0.966, macro recall 0.954 and macro F1 0.960. The model got 3
 | Spider | 0.971 | 0.992 | 0.982 | 651 |
 | Squirrel | 0.985 | 0.974 | 0.980 | 270 |
 
-![Figure 2. Confusion matrix on the test split.](../results/confusion_matrix.png)
+![Figure 2. Confusion matrix on the test split.](../results/confusion_matrix.png){.wide}
 
 The most common mistakes are butterfly called spider (12), sheep called cow (10) and cow called horse (7). A likely reason is that these pairs share shapes or backgrounds, such as thin legs on a flower or four-legged animals on grass, but this was not tested separately. Cow has the lowest precision. Sheep and Elephant have the lowest recall, and they are also among the smaller classes.
 
@@ -104,7 +104,7 @@ Two values of top-k were compared, using the 10 class names and 20 hand-written 
 | Questions: mean reciprocal rank | 0.867 | 0.867 |
 | Questions: share of passages about the right animal | 0.667 | 0.580 |
 
-For open questions, k = 3 is better: the right passage is always in the top 3, and more results only add other animals. For a report, k = 5 is better, because the filter removes the noise and two more topics are covered. The agent uses k = 5 with the filter. The questions were written after reading the passages, so they are easier than real user questions would be.
+For open questions, k = 3 is better: the right passage is always in the top 3, so k = 5 finds no new answers, and 22 of its 40 extra passages are about other animals. For a report, k = 5 is better, because the filter removes the noise and two more topics are covered. The agent uses k = 5 with the filter. The questions were written after reading the passages, so they are easier than real user questions would be.
 
 ## 5. The LangGraph agent
 
@@ -162,7 +162,7 @@ The whole agent was run on real photos with the trained model and the real Chrom
 
 **Missing evidence.** All 20 runs searched a second time and then reported that there was not enough evidence.
 
-**Time.** A photo took about 0.04 s, or 0.09 to 0.14 s when the second search was needed. The first photo took 2.6 s because the models are loaded then. This was on a 4-core CPU with LangSmith turned off.
+**Time.** A photo took about 0.04 s, or 0.09 to 0.14 s on average when the second search was needed. The first photo took 2.6 s because the models are loaded then. This was on a 4-core CPU with LangSmith turned off.
 
 ### Three successes
 

@@ -59,7 +59,7 @@ tests/                # pytest unit tests (run in CI)
 
 ## Setup
 
-You need Python 3.11 or newer (3.12 and 3.13 are the versions used here) and
+You need Python 3.12 or 3.13 (the versions used here) and
 several GB of free disk space for the packages, models and dataset.
 
 **Linux / macOS**
@@ -85,9 +85,9 @@ copy .env.example .env
 On Windows, write `.venv\Scripts\python.exe` wherever this README says
 `python`. That also works when PowerShell refuses to run the activate script.
 
-`.env` is only for settings and the LangSmith key. To run without LangSmith, set
-`LANGSMITH_TRACING=false` in it. To record traces, add your own key (see
-[LangSmith tracing](#langsmith-tracing-task-6)).
+`.env` is only for settings and the LangSmith key. Tracing is off in the copied
+file, so everything runs without a key. To record traces, add your own key and
+switch tracing on (see [LangSmith tracing](#langsmith-tracing-task-6)).
 
 ### Quick start: from nothing to a report
 
@@ -131,7 +131,7 @@ the 40-photo end-to-end evaluation are run locally.
 python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
 python src/train.py       # ~80 min on a 4-core CPU, ~15-20 min on a Colab T4 GPU
 python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
-python src/evaluate.py    # one-time test-split score, ~1 min on a CPU
+python src/evaluate.py    # test-split score, ~1 min; refuses because the result is committed (new model: --force)
 python src/build_vector_db.py               # builds chroma_db/ once (~20 s)
 python src/retrieve.py Elephant --top-k 5   # prints record IDs, topics, distances
 python src/eval_retrieval.py                # top-k 3 vs 5 comparison
@@ -210,7 +210,7 @@ test photos are never shown to it.
 Each run writes:
 
 - `models/best_model.pt`: weights of the best epoch, with the class names,
-  image size, epoch and its validation macro F1 (not committed; about 45 MB);
+  image size, epoch and its validation macro F1 (not committed; about 43 MB);
 - `results/experiments.jsonl`: one JSON line per run with the settings, hardware
   and library versions, train/val loss, val accuracy and val macro F1 for every
   epoch, and the best epoch. Runs are appended, never overwritten;
@@ -296,7 +296,7 @@ starts memorising training photos instead of learning more about animals
 the last one. These are validation numbers; the test-split scores are in
 [Evaluation](#evaluation-task-2) below.
 
-The checkpoint is not in git (45 MB). Re-create it with `python src/train.py`
+The checkpoint is not in git (43 MB). Re-create it with `python src/train.py`
 (or the Colab notebook); it is written to `models/best_model.pt`.
 
 CI runs on Python 3.12.
@@ -484,8 +484,8 @@ raw results: `results/retrieval_eval.json`.
 Without the filter, all top-5 cards for a class name are about that animal,
 but that mostly shows the name is matched (the query and every card start with
 the animal's name). For the questions, which do not name the animal, the right card
-is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, only
-cards about other animals. For a report, though, the filtered search returns k
+is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, and
+22 of its 40 extra cards are about other animals. For a report, though, the filtered search returns k
 of an animal's six topic cards (one card per topic, so this is by design), and
 at k = 3 it most often leaves out behaviour and life cycle; k = 5 covers five of six. The agent therefore uses **k = 5 with the animal filter**
 (`TOP_K` in `src/config.py`): the filter keeps every card on-topic, and the two
@@ -756,7 +756,7 @@ The photos are copied out of the dataset into `data/trace_images/`
    open **Settings > API Keys** and create a **Personal Access Token**
    (it starts with `lsv2_pt_`). Copy it.
 2. In the repository folder, copy `.env.example` to `.env` (Windows:
-   `copy .env.example .env`), open `.env` in a text editor and replace
+   `copy .env.example .env`), open `.env` in a text editor, set `LANGSMITH_TRACING=true` and replace
    `your-langsmith-api-key` with your key (no spaces or quotes). Save. Never
    commit `.env`. LangSmith has several regions: if your LangSmith address
    is not plain `smith.langchain.com` (for example `eu.`, `apac.`, `aws.` or
