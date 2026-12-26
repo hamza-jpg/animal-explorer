@@ -4,16 +4,30 @@ CSE 3123 Mathematical Methods in Artificial Intelligence homework. An agent that
 classifies an animal image, retrieves facts about it from a ChromaDB knowledge
 base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith.
 
-> Status: Phase 7 (reports and LangSmith) done: a LangGraph StateGraph
-> classifies a photo, checks the confidence, looks up facts in ChromaDB,
-> checks the evidence and writes a full report in which every fact points to
-> the card it came from. Runs can be traced in LangSmith, and
-> the three required example traces (success, uncertain, missing evidence)
-> are recorded, with public links in `results/langsmith_traces.md`. The classifier
-> scores 96.5% accuracy and 0.960 macro F1 on the locked test split. The
-> 30-image end-to-end evaluation is next.
+> Status: complete. The classifier scores 96.5% accuracy and 0.960 macro F1 on
+> the locked test split. In the end-to-end test on 40 random test photos the
+> agent named 38 animals correctly and flagged the other two as uncertain.
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
+
+The technical report is [`report.pdf`](report.pdf).
+
+## Where to find each deliverable
+
+| Required deliverable | Where |
+| --- | --- |
+| Source code | `src/` |
+| Installation and execution instructions | [Setup](#setup), [Run](#run) |
+| Training configuration and split | [Training](#training-task-2), [Dataset split](#dataset-split), `src/config.py`, `results/split.csv` |
+| Trained model or how to get it | [Quick start](#quick-start-from-nothing-to-a-report) |
+| ChromaDB indexing and retrieval | `src/build_vector_db.py`, `src/retrieve.py`, `results/retrieval_report.md` |
+| Compiled LangGraph application | `src/agent.py` (`build_graph`), run by `src/main.py` |
+| Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
+| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_traces.md` |
+| Model evaluation | [Evaluation](#evaluation-task-2), `results/test_metrics.json`, `results/confusion_matrix.png`, `results/training_curves.png` |
+| End-to-end evaluation | [End-to-end evaluation](#end-to-end-evaluation-task-8), `results/agent_eval.md`, `results/agent_eval_analysis.md` |
+| At least five generated reports | `results/sample_reports/` |
+| Technical report | `report.pdf` (source: `docs/report.md`) |
 
 ## Structure
 
@@ -36,7 +50,8 @@ src/
 knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
-docs/                 # diagrams from the assignment
+docs/                 # assignment diagrams, report source (report.md) and its PDF builder
+report.pdf            # the technical report
 notebooks/            # train_colab.ipynb: the same training on a free Colab GPU
 tests/                # pytest unit tests (run in CI)
 .github/workflows/    # CI: ruff lint, unit tests, end-to-end agent, gitleaks secret scan
@@ -44,11 +59,47 @@ tests/                # pytest unit tests (run in CI)
 
 ## Setup
 
+You need Python 3.12 or 3.13 (the versions used here) and
+several GB of free disk space for the packages, models and dataset.
+
+**Linux / macOS**
+
 ```bash
+git clone https://github.com/hamza-jpg/animal-explorer.git
+cd animal-explorer
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # add your LangSmith API key
+cp .env.example .env
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/hamza-jpg/animal-explorer.git
+cd animal-explorer
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+On Windows, write `.venv\Scripts\python.exe` wherever this README says
+`python`. That also works when PowerShell refuses to run the activate script.
+
+`.env` is only for settings and the LangSmith key. Tracing is off in the copied
+file, so everything runs without a key. To record traces, add your own key and
+switch tracing on (see [LangSmith tracing](#langsmith-tracing-task-6)).
+
+### Quick start: from nothing to a report
+
+```bash
+python src/train.py                    # makes models/best_model.pt (~80 min on a CPU, faster on a GPU)
+python src/build_vector_db.py          # makes chroma_db/ (~20 s)
+python src/main.py path/to/photo.jpg   # prints the report
+```
+
+The trained model (43 MB) is not in git, so the first command creates it. The
+free Colab notebook `notebooks/train_colab.ipynb` does the same on a GPU. If you
+already have `best_model.pt`, put it in `models/` and skip that command.
 
 ## Development
 
@@ -72,7 +123,7 @@ CI (GitHub Actions) runs four jobs on every pull request and on `main`:
 | Secret scan | `gitleaks` over the full git history, so no API key is ever committed |
 
 CI never trains the model on a GPU; tests use tiny fixtures. Real training and
-the 30-image evaluation are run locally.
+the 40-photo end-to-end evaluation are run locally.
 
 ## Run
 
@@ -80,7 +131,7 @@ the 30-image evaluation are run locally.
 python src/data.py        # downloads the dataset, writes results/split.csv (already committed)
 python src/train.py       # ~80 min on a 4-core CPU, ~15-20 min on a Colab T4 GPU
 python src/classify.py path/to/image.jpg   # prints e.g. "Cat (97.1% sure)"
-python src/evaluate.py    # one-time test-split score, ~1 min on a CPU
+python src/evaluate.py    # test-split score, ~1 min; refuses because the result is committed (new model: --force)
 python src/build_vector_db.py               # builds chroma_db/ once (~20 s)
 python src/retrieve.py Elephant --top-k 5   # prints record IDs, topics, distances
 python src/eval_retrieval.py                # top-k 3 vs 5 comparison
@@ -112,7 +163,7 @@ half for validation and test.
 
 | Split | Images | Used for |
 | --- | --- | --- |
-| Train | 16,487 (70%) | Fitting the model (the only split that will get augmentation) |
+| Train | 16,487 (70%) | Fitting the model (the only split with augmentation) |
 | Validation | 3,533 (15%) | Choosing hyperparameters and the best checkpoint |
 | Test | 3,534 (15%) | Final evaluation only |
 
@@ -128,7 +179,7 @@ Guards, all checked by `pytest` in CI:
 - re-running the split with seed 42 on the saved labels gives the saved file back;
 - training code gets its images through `data.train_val_indices` (train and
   validation only). Asking `data.split_indices` for the test split raises an
-  error unless `allow_test=True` is passed, which only `src/evaluate.py` will do,
+  error unless `allow_test=True` is passed, which only `src/evaluate.py` does,
   and a test fails if `src/train.py` ever mentions the test split.
 
 ## Training (Task 2)
@@ -159,7 +210,7 @@ test photos are never shown to it.
 Each run writes:
 
 - `models/best_model.pt`: weights of the best epoch, with the class names,
-  image size, epoch and its validation macro F1 (not committed; about 45 MB);
+  image size, epoch and its validation macro F1 (not committed; about 43 MB);
 - `results/experiments.jsonl`: one JSON line per run with the settings, hardware
   and library versions, train/val loss, val accuracy and val macro F1 for every
   epoch, and the best epoch. Runs are appended, never overwritten;
@@ -245,7 +296,7 @@ starts memorising training photos instead of learning more about animals
 the last one. These are validation numbers; the test-split scores are in
 [Evaluation](#evaluation-task-2) below.
 
-The checkpoint is not in git (45 MB). Re-create it with `python src/train.py`
+The checkpoint is not in git (43 MB). Re-create it with `python src/train.py`
 (or the Colab notebook); it is written to `models/best_model.pt`.
 
 CI runs on Python 3.12.
@@ -278,7 +329,8 @@ augmentation) and writes:
 - `results/test_per_class.csv`: the per-class table;
 - `results/confusion_matrix.png`: counts, and each row as a share of that animal;
 - `results/test_mistakes.csv`: every wrong guess (dataset row, true and
-  predicted animal, confidence), for the failure analysis in Phase 8;
+  predicted animal, confidence), for the failure analysis in
+  [End-to-end evaluation](#end-to-end-evaluation-task-8);
 - one `evaluate_test` line appended to `results/experiments.jsonl`.
 
 **The full test set is scored once.** (Later, [Task 8](#end-to-end-evaluation-task-8)
@@ -411,8 +463,8 @@ retrieve("Which animal spins silk webs?", top_k=3)  # or any question
 A class name (any letter case) becomes a question that asks for the report topics
 (`retrieve.build_query`), and only that animal's cards are searched (a
 metadata filter), so a cat photo can never get dog facts. If the collection
-has no cards for the label, the result is an empty list, which the agent will
-treat as missing evidence. Any other text searches all 60 cards.
+has no cards for the label, the result is an empty list, which the agent
+treats as missing evidence. Any other text searches all 60 cards.
 
 ### Top-k 3 vs 5
 
@@ -432,8 +484,8 @@ raw results: `results/retrieval_eval.json`.
 Without the filter, all top-5 cards for a class name are about that animal,
 but that mostly shows the name is matched (the query and every card start with
 the animal's name). For the questions, which do not name the animal, the right card
-is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, only
-cards about other animals. For a report, though, the filtered search returns k
+is always in the top 3 (first in 15 of 20), so k = 5 adds no hits there, and
+22 of its 40 extra cards are about other animals. For a report, though, the filtered search returns k
 of an animal's six topic cards (one card per topic, so this is by design), and
 at k = 3 it most often leaves out behaviour and life cycle; k = 5 covers five of six. The agent therefore uses **k = 5 with the animal filter**
 (`TOP_K` in `src/config.py`): the filter keeps every card on-topic, and the two
@@ -704,7 +756,7 @@ The photos are copied out of the dataset into `data/trace_images/`
    open **Settings > API Keys** and create a **Personal Access Token**
    (it starts with `lsv2_pt_`). Copy it.
 2. In the repository folder, copy `.env.example` to `.env` (Windows:
-   `copy .env.example .env`), open `.env` in a text editor and replace
+   `copy .env.example .env`), open `.env` in a text editor, set `LANGSMITH_TRACING=true` and replace
    `your-langsmith-api-key` with your key (no spaces or quotes). Save. Never
    commit `.env`. LangSmith has several regions: if your LangSmith address
    is not plain `smith.langchain.com` (for example `eu.`, `apac.`, `aws.` or
@@ -782,7 +834,7 @@ says that the predictions were right. Search quality itself is measured in
 [`results/retrieval_report.md`](results/retrieval_report.md).
 
 Time: about 0.04 s per photo on a 4-core CPU (the slowest `sample` photo took
-under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.5 s for
+under 0.1 s), 0.09 to 0.14 s when the fallback search runs, and about 2.6 s for
 the first photo because the models are loaded then. LangSmith was off.
 
 **What it means.** The flowchart always did what it should; the weak spot is a
@@ -813,5 +865,37 @@ removed cards are put back.
 
 ## AI Usage
 
-_To be written: describe which AI tools were used, for which parts of the
-project, and how their output was checked._
+I used Claude (Anthropic) through Claude Code for this homework, and I used it
+heavily. All commits are under my name, including those with code that Claude
+wrote.
+
+**What Claude did**
+
+- Wrote most of the Python code, the tests, the CI setup and the Colab notebook.
+- Ran the model training, the evaluations and the retrieval comparison on a
+  cloud computer.
+- Wrote the 20 retrieval test questions and suggested design choices, such as
+  ResNet18, top-k 5 and the way the confidence threshold is chosen.
+- Drafted the documentation: this README, the result write-ups and `report.pdf`.
+- Reviewed each phase's pull request in a separate session that had not
+  written the code. Problems found in those reviews were fixed before merging.
+
+**What I did**
+
+- Set the working rules: automated tests in CI, an end-to-end test, a separate
+  review for every phase, and a README kept up to date.
+- Chose between the suggested options, decided when each phase started and was
+  merged, and asked for explanations along the way.
+- Set up my LangSmith account and ran the trace recording on my own computer.
+
+**How the output was checked**
+
+- Unit tests and an end-to-end test run on every pull request.
+- The numbers in this README and in the report come from result files written by
+  the scripts in `src/`, which are kept in `results/`.
+- The test split is locked in code, so it could not be used for training or for
+  choosing the model.
+
+**What AI is not used for.** The application does not call Claude or any
+other paid API. The classifier, the embeddings and the search are open-source
+models that run locally, and the reports are filled in by a Python template.

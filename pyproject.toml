@@ -2,7 +2,7 @@
 name = "animal-explorer"
 version = "0.1.0"
 description = "CSE 3123 homework: image classification + RAG + LangGraph agent"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 
 [tool.ruff]
 line-length = 100
