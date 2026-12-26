@@ -690,16 +690,25 @@ The photos are copied out of the dataset into `data/trace_images/`
 **How to record them (once, on your own computer).**
 
 1. Make a free account at [smith.langchain.com](https://smith.langchain.com),
-   open **Settings > API Keys** and create a key. Copy it.
+   open **Settings > API Keys** and create a **Personal Access Token**
+   (it starts with `lsv2_pt_`). Copy it.
 2. In the repository folder, copy `.env.example` to `.env` (Windows:
    `copy .env.example .env`), open `.env` in a text editor and replace
-   `your-langsmith-api-key` with your key. Save. Never commit `.env`.
+   `your-langsmith-api-key` with your key (no spaces or quotes). Save. Never
+   commit `.env`. If your LangSmith address starts with
+   `eu.smith.langchain.com`, also switch `LANGSMITH_ENDPOINT` to the EU line.
 3. Build the knowledge base once if `chroma_db/` is missing:
    `python src/build_vector_db.py`.
-4. Run `python src/record_traces.py --share`. It prints one line per case
+4. Test the key: `python src/record_traces.py --check`. It sends no trace;
+   on a 401/403 it lists the usual fixes (EU endpoint, key type, workspace ID).
+5. Run `python src/record_traces.py --share`. It prints one line per case
    and a link for each trace. `--share` makes public read-only links, so a
    reader without a LangSmith account can open them; leave it out to keep
    the traces private.
+
+On Windows, if PowerShell refuses to run `.venv\Scripts\activate`
+("running scripts is disabled"), skip it and call the environment's Python
+directly, e.g. `.venv\Scripts\python.exe src/record_traces.py --share`.
 
 `python src/record_traces.py --dry-run` runs the same three cases with
 tracing off and needs no key (that is how the reports were checked).
