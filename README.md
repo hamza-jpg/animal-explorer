@@ -8,8 +8,8 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 > classifies a photo, checks the confidence, looks up facts in ChromaDB,
 > checks the evidence and writes a full report in which every fact points to
 > the card it came from. Runs can be traced in LangSmith, and
-> `src/record_traces.py` records the three example traces (success,
-> uncertain, missing evidence); their links go in `results/langsmith_traces.md`. The classifier
+> the three required example traces (success, uncertain, missing evidence)
+> are recorded, with public links in `results/langsmith_traces.md`. The classifier
 > scores 96.5% accuracy and 0.960 macro F1 on the locked test split. The
 > 30-image end-to-end evaluation is next.
 
@@ -668,6 +668,12 @@ scans the whole history.
 
 ### The three required traces
 
+**Recorded traces (public, read-only links):**
+[success](https://aws.smith.langchain.com/public/768b9a1c-ead2-4c52-9581-b1e8e37711e8/r),
+[uncertain](https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r),
+[missing evidence](https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r).
+Recorded on 26 December 2026; details in `results/langsmith_traces.md`.
+
 `src/record_traces.py` runs the real agent (real model, real ChromaDB) on
 three validation photos (never test photos), picked from
 `results/val_predictions.csv`:
@@ -695,12 +701,14 @@ The photos are copied out of the dataset into `data/trace_images/`
 2. In the repository folder, copy `.env.example` to `.env` (Windows:
    `copy .env.example .env`), open `.env` in a text editor and replace
    `your-langsmith-api-key` with your key (no spaces or quotes). Save. Never
-   commit `.env`. If your LangSmith address starts with
-   `eu.smith.langchain.com`, also switch `LANGSMITH_ENDPOINT` to the EU line.
+   commit `.env`. LangSmith has several regions: if your LangSmith address
+   is not plain `smith.langchain.com` (for example `eu.`, `apac.`, `aws.` or
+   `azure.smith.langchain.com`), set `LANGSMITH_ENDPOINT` to the same address
+   with `api.` added, e.g. `https://aws.api.smith.langchain.com`.
 3. Build the knowledge base once if `chroma_db/` is missing:
    `python src/build_vector_db.py`.
 4. Test the key: `python src/record_traces.py --check`. It sends no trace;
-   on a 401/403 it lists the usual fixes (EU endpoint, key type, workspace ID).
+   on a 401/403 it lists the usual fixes (region endpoint, key type, workspace ID).
 5. Run `python src/record_traces.py --share`. It prints one line per case
    and a link for each trace. `--share` makes public read-only links, so a
    reader without a LangSmith account can open them; leave it out to keep

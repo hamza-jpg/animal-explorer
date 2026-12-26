@@ -123,8 +123,9 @@ def check_ready_to_trace(settings: dict) -> str | None:
 
 KEY_HELP = (
     "LangSmith did not accept the key ({error}). Usual causes:\n"
-    "  1. Europe account (your LangSmith address starts with eu.smith.langchain.com):\n"
-    "     set LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com in .env\n"
+    "  1. Another region: if your LangSmith address is eu., apac., aws. or\n"
+    "     azure.smith.langchain.com, set LANGSMITH_ENDPOINT in .env to that address\n"
+    "     with api. added, e.g. https://aws.api.smith.langchain.com\n"
     "  2. Wrong kind of key or a copy mistake: create a Personal Access Token\n"
     "     (it starts with lsv2_pt_) and paste it with no spaces or quotes\n"
     "  3. Several workspaces: add LANGSMITH_WORKSPACE_ID=<your workspace ID> to .env"
