@@ -137,9 +137,19 @@ Each run is saved in LangSmith as a tree that shows the nodes in order, the prob
 | Uncertain and wrong | A flock of sheep called Cow at 43.8%, so no facts were given | [open](https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r) |
 | Missing evidence | Sheep, 100.0% confident, but the sheep passages were removed: two searches, no facts given | [open](https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r) |
 
-The traces also explain the results. In the uncertain case, Sheep was the second guess at 33.5%, and the run went straight from the confidence check to the report. The mistake therefore came from the classifier, not from the search. In the third case, the path shows the search and the evidence check running twice before the agent gave up, so the fallback works and stops.
+In the missing-evidence case the passages were removed on purpose from a temporary copy, because with the full knowledge base every animal has evidence. The API key is kept in a local file that is never committed.
 
-For that case the passages were removed on purpose from a temporary copy, because with the full knowledge base every animal has evidence. The API key is kept in a local file that is never committed.
+![Figure 4. Success: every step ran once, and 5 passages about the cat were found.](../results/langsmith_screenshots/trace_success.png)
+
+![Figure 5. Uncertain: the run goes from the confidence check to the report, with no search.](../results/langsmith_screenshots/trace_uncertain.png)
+
+![Figure 6. Missing evidence: the search runs twice, and no passage about sheep fits.](../results/langsmith_screenshots/trace_missing_evidence.png)
+
+**What the traces showed.**
+
+- **Where the time goes.** The first run took 11.09 s, of which 4.28 s was in the classifier and 6.74 s in the search. The next two runs took 0.04 s and 0.16 s. The likely reason is that the models are loaded during the first run.
+- **Where a mistake starts.** In the uncertain case, Sheep was the classifier's second guess at 33.5%, and no search ran. The mistake came from the classifier, not from the search.
+- **That the fallback works and stops.** In the missing-evidence case, the second search returned 5 passages, but none were about sheep. The agent rejected them and gave up after attempt 2 of 2.
 
 ## 8. End-to-end evaluation
 

@@ -23,7 +23,7 @@ The technical report is [`report.pdf`](report.pdf).
 | ChromaDB indexing and retrieval | `src/build_vector_db.py`, `src/retrieve.py`, `results/retrieval_report.md` |
 | Compiled LangGraph application | `src/agent.py` (`build_graph`), run by `src/main.py` |
 | Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
-| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_traces.md` |
+| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_screenshots/`, `results/langsmith_traces.md` |
 | Model evaluation | [Evaluation](#evaluation-task-2), `results/test_metrics.json`, `results/confusion_matrix.png`, `results/training_curves.png` |
 | End-to-end evaluation | [End-to-end evaluation](#end-to-end-evaluation-task-8), `results/agent_eval.md`, `results/agent_eval_analysis.md` |
 | At least five generated reports | `results/sample_reports/` |
@@ -730,6 +730,19 @@ scans the whole history.
 [uncertain](https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r),
 [missing evidence](https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r).
 Recorded on 26 December 2026; details in `results/langsmith_traces.md`.
+LangSmith may delete traces after some time, so screenshots are kept here too.
+
+Success: every step ran once.
+
+![LangSmith trace of the success case](results/langsmith_screenshots/trace_success.png)
+
+Uncertain: straight from the confidence check to the report, no search.
+
+![LangSmith trace of the uncertain case](results/langsmith_screenshots/trace_uncertain.png)
+
+Missing evidence: the search ran twice, then the agent gave up.
+
+![LangSmith trace of the missing-evidence case](results/langsmith_screenshots/trace_missing_evidence.png)
 
 `src/record_traces.py` runs the real agent (real model, real ChromaDB) on
 three validation photos (never test photos), picked from
