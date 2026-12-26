@@ -63,7 +63,7 @@ tests/                # pytest unit tests (run in CI)
 ## Setup
 
 You need Python 3.11 or newer (3.12 and 3.13 are the versions used here) and
-about 5 GB of free disk space for the packages, models and dataset.
+several GB of free disk space for the packages, models and dataset.
 
 **Linux / macOS**
 
@@ -806,7 +806,8 @@ contain the key, the summary file, and the `.env` and key checks above.
 ## AI Usage
 
 I used Claude (Anthropic) through Claude Code for this homework, and I used it
-heavily.
+heavily. All commits are under my name, including those with code that Claude
+wrote.
 
 **What Claude did**
 
