@@ -210,3 +210,42 @@ def test_trace_links_survive_a_failed_share_and_stop_at_once_on_a_wrong_key():
     results = [{"run_id": "a"}]
     rt.trace_links(results, "p", share=False, wait_s=60, client=client)
     assert client.reads == 1 and "refused the key" in results[0]["link_error"]
+
+
+class FakeProjectsClient:
+    def __init__(self, error=None):
+        self.error = error
+
+    def list_projects(self, limit):
+        if self.error:
+            raise self.error
+        return iter([])
+
+
+def test_connection_check_explains_a_refused_key():
+    from langsmith.utils import LangSmithAuthError, LangSmithError
+
+    assert rt.check_connection(FakeProjectsClient()) is None
+    for error in (LangSmithAuthError("401"), LangSmithError("403 Client Error: Forbidden")):
+        message = rt.check_connection(FakeProjectsClient(error))
+        assert "eu.api.smith.langchain.com" in message and "LANGSMITH_WORKSPACE_ID" in message
+    assert "internet" in rt.check_connection(FakeProjectsClient(ConnectionError()))
+
+
+def test_a_403_stops_link_gathering_at_once():
+    from langsmith.utils import LangSmithError
+
+    client = FakeLinkClient(read_error=LangSmithError("403 Client Error: Forbidden"))
+    results = [{"run_id": "a"}]
+    rt.trace_links(results, "p", share=True, wait_s=60, client=client)
+    assert client.reads == 1 and "refused the key" in results[0]["link_error"]
+
+
+def test_a_refused_key_stops_before_any_run(monkeypatch, capsys):
+    monkeypatch.chdir(ROOT_DIR)
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", FAKE_KEY)
+    monkeypatch.setattr(rt, "check_connection", lambda: "LangSmith did not accept the key")
+    monkeypatch.setattr(rt, "export_images", lambda *a, **k: pytest.fail("should not run"))
+    assert rt.main(["--share"]) == 2
+    assert "did not accept" in capsys.readouterr().out

@@ -18,6 +18,7 @@ The photos are validation images (never test images), chosen from
 results/val_predictions.csv. They are copied out of the dataset into
 data/trace_images/ (git-ignored) with their original bytes.
 
+    python src/record_traces.py --check     # only tests the key (sends no trace)
     python src/record_traces.py --dry-run   # tracing off, no key needed: just the reports
     python src/record_traces.py             # sends the 3 traces to LangSmith
     python src/record_traces.py --share     # ... and makes public links for the grader
@@ -117,6 +118,38 @@ def check_ready_to_trace(settings: dict) -> str | None:
         )
     if not settings["enabled"]:
         return "LANGSMITH_TRACING is not 'true' in .env, so nothing would be sent."
+    return None
+
+
+KEY_HELP = (
+    "LangSmith did not accept the key ({error}). Usual causes:\n"
+    "  1. Europe account (your LangSmith address starts with eu.smith.langchain.com):\n"
+    "     set LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com in .env\n"
+    "  2. Wrong kind of key or a copy mistake: create a Personal Access Token\n"
+    "     (it starts with lsv2_pt_) and paste it with no spaces or quotes\n"
+    "  3. Several workspaces: add LANGSMITH_WORKSPACE_ID=<your workspace ID> to .env"
+)
+
+
+def is_key_problem(exc: Exception) -> bool:
+    """True for errors that mean LangSmith refuses this key (401 or 403)."""
+    from langsmith.utils import LangSmithAuthError
+
+    text = str(exc)
+    return isinstance(exc, LangSmithAuthError) or "403" in text or "Forbidden" in text
+
+
+def check_connection(client=None) -> str | None:
+    """Ask LangSmith for one project (sends no trace). A plain-words problem, else None."""
+    from langsmith import Client
+
+    try:
+        client = client or Client()
+        list(client.list_projects(limit=1))
+    except Exception as exc:
+        if is_key_problem(exc):
+            return KEY_HELP.format(error=f"{type(exc).__name__}, 401/403")
+        return f"Could not reach LangSmith ({type(exc).__name__}). Check the internet connection."
     return None
 
 
@@ -241,7 +274,6 @@ def trace_links(
     """Add each run's LangSmith link (and a public link with --share) to ``results``."""
     from langchain_core.tracers.langchain import wait_for_all_tracers
     from langsmith import Client
-    from langsmith.utils import LangSmithAuthError
 
     wait_for_all_tracers()  # make sure every trace has been sent
     client = client or Client()
@@ -253,11 +285,11 @@ def trace_links(
                 r["trace_url"] = client.get_run_url(run=run, project_name=project)
                 break
             except Exception as exc:
-                wrong_key = isinstance(exc, LangSmithAuthError)
+                wrong_key = is_key_problem(exc)
                 if wrong_key or time.monotonic() > deadline:
                     r["trace_url"] = None
                     r["link_error"] = (
-                        "LangSmith refused the key (check LANGSMITH_API_KEY in .env)"
+                        "LangSmith refused the key: no trace was saved (run --check)"
                         if wrong_key
                         else f"{type(exc).__name__}: could not read the run back"
                     )
@@ -313,6 +345,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Record the three required LangSmith traces.")
     parser.add_argument("--dry-run", action="store_true", help="tracing off, no key needed")
     parser.add_argument("--share", action="store_true", help="also make public trace links")
+    parser.add_argument("--check", action="store_true", help="only test the key, send nothing")
     args = parser.parse_args(argv)
 
     os.chdir(ROOT_DIR)  # photo paths in the reports are relative to the repo
@@ -325,7 +358,13 @@ def main(argv=None) -> int:
         if problem:
             print(problem)
             return 2
-        print(f"LangSmith tracing is on (project {settings['project']!r}); key found in .env.")
+        problem = check_connection()
+        if problem:
+            print(problem)
+            return 2
+        print(f"LangSmith accepted the key; tracing is on (project {settings['project']!r}).")
+        if args.check:
+            return 0
 
     check_cases_use_validation_rows()
     problem = check_inputs()
