@@ -228,7 +228,7 @@ def test_connection_check_explains_a_refused_key():
     assert rt.check_connection(FakeProjectsClient()) is None
     for error in (LangSmithAuthError("401"), LangSmithError("403 Client Error: Forbidden")):
         message = rt.check_connection(FakeProjectsClient(error))
-        assert "eu.api.smith.langchain.com" in message and "LANGSMITH_WORKSPACE_ID" in message
+        assert "aws.api.smith.langchain.com" in message and "LANGSMITH_WORKSPACE_ID" in message
     assert "internet" in rt.check_connection(FakeProjectsClient(ConnectionError()))
 
 

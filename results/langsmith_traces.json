@@ -1,0 +1,80 @@
+[
+  {
+    "case": "success",
+    "story": "Clear photo of a cat: confident prediction, enough evidence, full report.",
+    "image": "data/trace_images/success_row1631.jpg",
+    "dataset_row": 1631,
+    "true_label": "Cat",
+    "predicted_class": "Cat",
+    "confidence": 0.9999997615814209,
+    "status": "success",
+    "expected_status": "success",
+    "path": [
+      "classify_image",
+      "check_prediction",
+      "retrieve_information",
+      "check_evidence",
+      "generate_report",
+      "finish"
+    ],
+    "evidence": [
+      "KB-02-01",
+      "KB-02-03",
+      "KB-02-02",
+      "KB-02-05",
+      "KB-02-04"
+    ],
+    "seconds": 11.1,
+    "run_id": "d0c6758a-7089-472c-b576-22079dccabe8",
+    "trace_url": "https://aws.smith.langchain.com/o/10fc21be-6fc8-43c3-8f8a-8a32473c6f5a/projects/p/ee7dd8e6-06ce-40b9-a648-9c550117ccda/r/d0c6758a-7089-472c-b576-22079dccabe8?poll=true",
+    "public_url": "https://aws.smith.langchain.com/public/768b9a1c-ead2-4c52-9581-b1e8e37711e8/r"
+  },
+  {
+    "case": "uncertain",
+    "story": "A distant flock of sheep: the model's best guess (Cow) is below the threshold, so the agent says it is unsure and gives no facts. The guess is also wrong.",
+    "image": "data/trace_images/uncertain_row17376.jpg",
+    "dataset_row": 17376,
+    "true_label": "Sheep",
+    "predicted_class": "Cow",
+    "confidence": 0.43789586424827576,
+    "status": "uncertain",
+    "expected_status": "uncertain",
+    "path": [
+      "classify_image",
+      "check_prediction",
+      "generate_report",
+      "finish"
+    ],
+    "evidence": [],
+    "seconds": 0.04,
+    "run_id": "a9cfd0f1-3f10-4ab3-9d73-1781d587def1",
+    "trace_url": "https://aws.smith.langchain.com/o/10fc21be-6fc8-43c3-8f8a-8a32473c6f5a/projects/p/ee7dd8e6-06ce-40b9-a648-9c550117ccda/r/a9cfd0f1-3f10-4ab3-9d73-1781d587def1?poll=true",
+    "public_url": "https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r"
+  },
+  {
+    "case": "missing_evidence",
+    "story": "Clear photo of a sheep, searched in a temporary knowledge base without the Sheep cards: two searches find nothing that fits, so the report gives no facts.",
+    "image": "data/trace_images/missing_evidence_row16404.jpg",
+    "dataset_row": 16404,
+    "true_label": "Sheep",
+    "predicted_class": "Sheep",
+    "confidence": 0.9999998807907104,
+    "status": "no_evidence",
+    "expected_status": "no_evidence",
+    "path": [
+      "classify_image",
+      "check_prediction",
+      "retrieve_information",
+      "check_evidence",
+      "retrieve_information",
+      "check_evidence",
+      "generate_report",
+      "finish"
+    ],
+    "evidence": [],
+    "seconds": 0.16,
+    "run_id": "a57db463-2503-40fd-980a-227b9a135671",
+    "trace_url": "https://aws.smith.langchain.com/o/10fc21be-6fc8-43c3-8f8a-8a32473c6f5a/projects/p/ee7dd8e6-06ce-40b9-a648-9c550117ccda/r/a57db463-2503-40fd-980a-227b9a135671?poll=true",
+    "public_url": "https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r"
+  }
+]
