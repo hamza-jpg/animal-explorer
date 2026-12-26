@@ -12,6 +12,32 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 
 The technical report is [`report.pdf`](report.pdf).
 
+## Contents
+
+- [Where to find each deliverable](#where-to-find-each-deliverable)
+- [Structure](#structure)
+- [Setup](#setup)
+  - [Quick start: from nothing to a report](#quick-start-from-nothing-to-a-report)
+- [Development](#development)
+- [Run](#run)
+- [Reproducibility](#reproducibility)
+  - [Dataset split](#dataset-split)
+- [Training (Task 2)](#training-task-2)
+  - [Results](#results)
+- [Evaluation (Task 2)](#evaluation-task-2)
+  - [Test results](#test-results)
+  - [Train vs validation vs test](#train-vs-validation-vs-test)
+- [Knowledge base and retrieval (Task 3)](#knowledge-base-and-retrieval-task-3)
+  - [Top-k 3 vs 5](#top-k-3-vs-5)
+- [Agent (Tasks 4 and 5)](#agent-tasks-4-and-5)
+  - [Confidence threshold](#confidence-threshold)
+- [Reports (Task 7)](#reports-task-7)
+- [LangSmith tracing (Task 6)](#langsmith-tracing-task-6)
+  - [The three required traces](#the-three-required-traces)
+- [End-to-end evaluation (Task 8)](#end-to-end-evaluation-task-8)
+- [Acknowledgements](#acknowledgements)
+- [AI Usage](#ai-usage)
+
 ## Where to find each deliverable
 
 | Required deliverable | Where |

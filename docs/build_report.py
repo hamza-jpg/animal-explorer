@@ -20,9 +20,11 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         html = Path(tmp) / "report.html"
         pandoc = ["pandoc", "report.md", "-s", "--embed-resources", "-c", "report.css"]
+        pandoc += ["--toc", "--toc-depth=2"]
         subprocess.run([*pandoc, "-o", str(html)], cwd=DOCS, check=True)
         pdf = DOCS.parent / "report.pdf"
         chrome = [args.chrome, "--headless", "--no-sandbox", "--no-pdf-header-footer"]
+        chrome.append("--generate-pdf-document-outline")
         subprocess.run([*chrome, f"--print-to-pdf={pdf}", html.as_uri()], check=True)
     print(f"Wrote {pdf}")
 
