@@ -1,11 +1,12 @@
 ---
 title: "Animal Explorer: Vision Classification, RAG and a LangGraph Agent"
+subtitle: |
+  CSE 3123 Mathematical Methods in Artificial Intelligence, homework report\
+  Mehmet Hamza Öğretmiş (GitHub: hamza-jpg) · 26 December 2026\
+  Code: [github.com/hamza-jpg/animal-explorer](https://github.com/hamza-jpg/animal-explorer)
+toc-title: Contents
 lang: en
 ---
-
-<p class="byline">CSE 3123 Mathematical Methods in Artificial Intelligence, homework report<br>
-Mehmet Hamza Öğretmiş (GitHub: hamza-jpg) · 26 December 2026<br>
-Code: <a href="https://github.com/hamza-jpg/animal-explorer">github.com/hamza-jpg/animal-explorer</a></p>
 
 ## 1. Summary
 
