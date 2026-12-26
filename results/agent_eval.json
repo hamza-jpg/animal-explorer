@@ -1,0 +1,121 @@
+{
+  "run_id": "20261226T113413Z",
+  "task": "evaluate_agent",
+  "date": "2026-12-26",
+  "seed": 42,
+  "per_class": 4,
+  "threshold": 0.84,
+  "top_k": 5,
+  "hardware": "4-core CPU, Python 3.13.18, PyTorch 2.14.1+cu130",
+  "cold_start_seconds": 2.42,
+  "groups": {
+    "sample": {
+      "photos": 40,
+      "animals": 10,
+      "correct": 38,
+      "statuses": {
+        "success": 38,
+        "uncertain": 2,
+        "no_evidence": 0,
+        "error": 0
+      },
+      "full_reports_right_animal": 38,
+      "full_reports_wrong_animal": 0,
+      "uncertain_but_right": 0,
+      "uncertain_and_wrong": 2,
+      "path_ok": 40,
+      "report_complete": 40,
+      "cards_used": 210,
+      "cards_about_prediction": 210,
+      "cards_about_photo": 210,
+      "seconds": {
+        "mean": 0.035,
+        "median": 0.035,
+        "max": 0.049,
+        "classifier_mean": 0.017,
+        "search_mean_when_used": 0.015
+      }
+    },
+    "hard": {
+      "photos": 20,
+      "animals": 10,
+      "correct": 0,
+      "statuses": {
+        "success": 8,
+        "uncertain": 12,
+        "no_evidence": 0,
+        "error": 0
+      },
+      "full_reports_right_animal": 0,
+      "full_reports_wrong_animal": 8,
+      "uncertain_but_right": 0,
+      "uncertain_and_wrong": 12,
+      "path_ok": 20,
+      "report_complete": 20,
+      "cards_used": 42,
+      "cards_about_prediction": 42,
+      "cards_about_photo": 0,
+      "seconds": {
+        "mean": 0.024,
+        "median": 0.02,
+        "max": 0.037,
+        "classifier_mean": 0.017,
+        "search_mean_when_used": 0.012
+      }
+    },
+    "no_cards": {
+      "photos": 10,
+      "animals": 10,
+      "correct": 10,
+      "statuses": {
+        "success": 0,
+        "uncertain": 0,
+        "no_evidence": 10,
+        "error": 0
+      },
+      "full_reports_right_animal": 0,
+      "full_reports_wrong_animal": 0,
+      "uncertain_but_right": 0,
+      "uncertain_and_wrong": 0,
+      "path_ok": 10,
+      "report_complete": 10,
+      "cards_used": 0,
+      "cards_about_prediction": 0,
+      "cards_about_photo": 0,
+      "seconds": {
+        "mean": 0.092,
+        "median": 0.096,
+        "max": 0.103,
+        "classifier_mean": 0.019,
+        "search_mean_when_used": 0.067
+      }
+    },
+    "one_card": {
+      "photos": 10,
+      "animals": 10,
+      "correct": 10,
+      "statuses": {
+        "success": 0,
+        "uncertain": 0,
+        "no_evidence": 10,
+        "error": 0
+      },
+      "full_reports_right_animal": 0,
+      "full_reports_wrong_animal": 0,
+      "uncertain_but_right": 0,
+      "uncertain_and_wrong": 0,
+      "path_ok": 10,
+      "report_complete": 10,
+      "cards_used": 10,
+      "cards_about_prediction": 10,
+      "cards_about_photo": 10,
+      "seconds": {
+        "mean": 0.143,
+        "median": 0.146,
+        "max": 0.167,
+        "classifier_mean": 0.019,
+        "search_mean_when_used": 0.119
+      }
+    }
+  }
+}

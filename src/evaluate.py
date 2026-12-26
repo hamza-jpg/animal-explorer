@@ -216,6 +216,28 @@ def save_mistakes(rows, y_true, y_pred, confidences, path: Path = MISTAKES_PATH)
     table.to_csv(path, index=False)
 
 
+def sample_test_rows(split, per_class: int, seed: int = SEED) -> dict[str, list[int]]:
+    """A seeded random sample of test rows, ``per_class`` for every animal.
+
+    Used by src/evaluate_agent.py to try the whole agent on test photos. The
+    rows are drawn before any photo is looked at, so easy photos cannot be
+    hand-picked. Like ``--limit``, it may take at most a tenth of the test split.
+    """
+    import random
+
+    from data import split_indices
+
+    label_of = dict(zip(split["index"], split["label"], strict=True))
+    rows = {name: [] for name in CLASSES}
+    for row in split_indices(split, "test", allow_test=True):
+        rows[label_of[row]].append(row)
+    total = per_class * len(rows)
+    if total > sum(len(r) for r in rows.values()) // 10:
+        raise ValueError(f"{total} photos is more than a tenth of the test split")
+    rng = random.Random(seed)
+    return {name: sorted(rng.sample(rows[name], per_class)) for name in CLASSES}
+
+
 # --- Running the model over the test split ------------------------------------
 
 
