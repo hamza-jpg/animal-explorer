@@ -136,7 +136,9 @@ Each run is saved in LangSmith as a tree that shows the nodes in order, the prob
 | Uncertain and wrong | A flock of sheep called Cow at 43.8%, so no facts were given | [open](https://aws.smith.langchain.com/public/051967cc-ae4a-445a-b481-2397ac0d76f9/r) |
 | Missing evidence | Sheep, 100.0% confident, but the sheep passages were removed: two searches, no facts given | [open](https://aws.smith.langchain.com/public/e2608b37-af92-479a-bfdf-ba0f2cc9cb27/r) |
 
-In the third case the passages were removed on purpose from a temporary copy, because with the full knowledge base every animal has evidence. The API key is kept in a local file that is never committed.
+The traces also explain the results. In the uncertain case, Sheep was the second guess at 33.5%, and the run went straight from the confidence check to the report. The mistake therefore came from the classifier, not from the search. In the third case, the path shows the search and the evidence check running twice before the agent gave up, so the fallback works and stops.
+
+For that case the passages were removed on purpose from a temporary copy, because with the full knowledge base every animal has evidence. The API key is kept in a local file that is never committed.
 
 ## 8. End-to-end evaluation
 
@@ -192,7 +194,7 @@ The second case is the most serious weakness of the system. Of the 122 mistakes 
 - **One label per photo.** A sample photo with both a horse and a dog could only get one name. It was flagged as uncertain.
 - **Small tests.** The knowledge base has 60 passages, the retrieval test 20 questions and the end-to-end sample 40 photos.
 - **One training run.** Only one model and one set of hyperparameters were trained, with one seed, so the effect of other choices is unknown.
-- **Possible near-duplicates.** The split keeps image rows apart, but very similar photos were not searched for. If they exist, the test score is slightly optimistic.
+- **Possible near-duplicates.** No two of the 23,554 image files are identical, but very similar photos were not searched for. If they exist in different splits, the test score is slightly optimistic.
 
 **Possible improvements**, not tried here: a "none of these" answer, asking a person to confirm the animal, a second vision model to compare with, and removing wrong labels from the dataset.
 

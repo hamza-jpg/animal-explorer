@@ -42,7 +42,7 @@ def main(argv=None) -> int:
         print(f"status: {state['status']} | path: {' -> '.join(state['steps'])} | {seconds:.1f} s")
     if args.save:
         args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(state["report"])
+        args.save.write_text(state["report"], encoding="utf-8")
     return 1 if state["status"] == "error" else 0
 
 
