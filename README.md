@@ -15,6 +15,24 @@ base, and writes a report. Built with PyTorch, ChromaDB, LangGraph and LangSmith
 
 [![CI](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-jpg/animal-explorer/actions/workflows/ci.yml)
 
+The technical report is [`report.pdf`](report.pdf).
+
+## Where to find each deliverable
+
+| Required deliverable | Where |
+| --- | --- |
+| Source code | `src/` |
+| Installation and execution instructions | [Setup](#setup), [Run](#run) |
+| Training configuration and split | [Training](#training-task-2), [Dataset split](#dataset-split), `src/config.py`, `results/split.csv` |
+| Trained model or how to get it | [Quick start](#quick-start-from-nothing-to-a-report) |
+| ChromaDB indexing and retrieval | `src/build_vector_db.py`, `src/retrieve.py`, `results/retrieval_report.md` |
+| Compiled LangGraph application | `src/agent.py` (`build_graph`), run by `src/main.py` |
+| Workflow diagram | `results/langgraph_workflow.png` and `.mmd` |
+| LangSmith traces | [Three public traces](#the-three-required-traces), `results/langsmith_traces.md` |
+| Model evaluation | [Evaluation](#evaluation-task-2), `results/test_metrics.json`, `results/confusion_matrix.png`, `results/training_curves.png` |
+| At least five generated reports | `results/sample_reports/` |
+| Technical report | `report.pdf` (source: `docs/report.md`) |
+
 ## Structure
 
 ```
@@ -35,7 +53,8 @@ src/
 knowledge_base/       # provided KB (JSONL is the ingestion source)
 models/               # checkpoints (not committed)
 results/              # curves, confusion matrix, graph, sample reports
-docs/                 # diagrams from the assignment
+docs/                 # assignment diagrams, report source (report.md) and its PDF builder
+report.pdf            # the technical report
 notebooks/            # train_colab.ipynb: the same training on a free Colab GPU
 tests/                # pytest unit tests (run in CI)
 .github/workflows/    # CI: ruff lint, unit tests, end-to-end agent, gitleaks secret scan
@@ -43,11 +62,47 @@ tests/                # pytest unit tests (run in CI)
 
 ## Setup
 
+You need Python 3.11 or newer (3.12 and 3.13 are the versions used here) and
+about 5 GB of free disk space for the packages, models and dataset.
+
+**Linux / macOS**
+
 ```bash
+git clone https://github.com/hamza-jpg/animal-explorer.git
+cd animal-explorer
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # add your LangSmith API key
+cp .env.example .env
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/hamza-jpg/animal-explorer.git
+cd animal-explorer
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+On Windows, write `.venv\Scripts\python.exe` wherever this README says
+`python`. That also works when PowerShell refuses to run the activate script.
+
+`.env` is only for settings and the LangSmith key. To run without LangSmith, set
+`LANGSMITH_TRACING=false` in it. To record traces, add your own key (see
+[LangSmith tracing](#langsmith-tracing-task-6)).
+
+### Quick start: from nothing to a report
+
+```bash
+python src/train.py                    # makes models/best_model.pt (~80 min on a CPU, faster on a GPU)
+python src/build_vector_db.py          # makes chroma_db/ (~20 s)
+python src/main.py path/to/photo.jpg   # prints the report
+```
+
+The trained model (43 MB) is not in git, so the first command creates it. The
+free Colab notebook `notebooks/train_colab.ipynb` does the same on a GPU. If you
+already have `best_model.pt`, put it in `models/` and skip that command.
 
 ## Development
 
@@ -110,7 +165,7 @@ half for validation and test.
 
 | Split | Images | Used for |
 | --- | --- | --- |
-| Train | 16,487 (70%) | Fitting the model (the only split that will get augmentation) |
+| Train | 16,487 (70%) | Fitting the model (the only split with augmentation) |
 | Validation | 3,533 (15%) | Choosing hyperparameters and the best checkpoint |
 | Test | 3,534 (15%) | Final evaluation only |
 
@@ -126,7 +181,7 @@ Guards, all checked by `pytest` in CI:
 - re-running the split with seed 42 on the saved labels gives the saved file back;
 - training code gets its images through `data.train_val_indices` (train and
   validation only). Asking `data.split_indices` for the test split raises an
-  error unless `allow_test=True` is passed, which only `src/evaluate.py` will do,
+  error unless `allow_test=True` is passed, which only `src/evaluate.py` does,
   and a test fails if `src/train.py` ever mentions the test split.
 
 ## Training (Task 2)
@@ -407,8 +462,8 @@ retrieve("Which animal spins silk webs?", top_k=3)  # or any question
 A class name (any letter case) becomes a question that asks for the report topics
 (`retrieve.build_query`), and only that animal's cards are searched (a
 metadata filter), so a cat photo can never get dog facts. If the collection
-has no cards for the label, the result is an empty list, which the agent will
-treat as missing evidence. Any other text searches all 60 cards.
+has no cards for the label, the result is an empty list, which the agent
+treats as missing evidence. Any other text searches all 60 cards.
 
 ### Top-k 3 vs 5
 
@@ -750,5 +805,36 @@ contain the key, the summary file, and the `.env` and key checks above.
 
 ## AI Usage
 
-_To be written: describe which AI tools were used, for which parts of the
-project, and how their output was checked._
+I used Claude (Anthropic) through Claude Code for this homework, and I used it
+heavily.
+
+**What Claude did**
+
+- Wrote most of the Python code, the tests, the CI setup and the Colab notebook.
+- Ran the model training, the evaluations and the retrieval comparison on a
+  cloud computer.
+- Wrote the 20 retrieval test questions and suggested design choices, such as
+  ResNet18, top-k 5 and the way the confidence threshold is chosen.
+- Drafted the documentation: this README, the result write-ups and `report.pdf`.
+- Reviewed each phase's pull request in a separate session that had not
+  written the code. Problems found in those reviews were fixed before merging.
+
+**What I did**
+
+- Set the working rules: automated tests in CI, an end-to-end test, a separate
+  review for every phase, and a README kept up to date.
+- Chose between the suggested options, decided when each phase started and was
+  merged, and asked for explanations along the way.
+- Set up my LangSmith account and ran the trace recording on my own computer.
+
+**How the output was checked**
+
+- Unit tests and an end-to-end test run on every pull request.
+- The numbers in this README and in the report come from result files written by
+  the scripts in `src/`, which are kept in `results/`.
+- The test split is locked in code, so it could not be used for training or for
+  choosing the model.
+
+**What AI is not used for.** The application does not call Claude or any
+other paid API. The classifier, the embeddings and the search are open-source
+models that run locally, and the reports are filled in by a Python template.
