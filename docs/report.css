@@ -1,4 +1,4 @@
-@page { size: A4; margin: 20mm 20mm 18mm; }
+@page { size: A4; margin: 18mm 20mm 16mm; }
 body { font: 10.5pt/1.45 "Liberation Sans", Arial, sans-serif; color: #1c2430; max-width: none; margin: 0; padding: 0; }
 header h1 { font-size: 20pt; line-height: 1.2; margin: 0 0 6pt; text-align: left; }
 .byline { color: #4b5665; margin: 0 0 14pt; }
@@ -12,6 +12,6 @@ table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9
 th, td { text-align: left; padding: 3.5pt 6pt; border-bottom: 0.5pt solid #cfd6df; vertical-align: top; }
 th { border-bottom: 1pt solid #1c2430; }
 figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
-figure img { width: 100%; }
-figure img.tall { width: auto; height: 118mm; }
+figure img { width: 88%; }
+figure img.tall { width: auto; height: 92mm; }
 figcaption { font-size: 9pt; color: #4b5665; }

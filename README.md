@@ -123,7 +123,7 @@ CI (GitHub Actions) runs four jobs on every pull request and on `main`:
 | Secret scan | `gitleaks` over the full git history, so no API key is ever committed |
 
 CI never trains the model on a GPU; tests use tiny fixtures. Real training and
-the 30-image evaluation are run locally.
+the 40-photo end-to-end evaluation are run locally.
 
 ## Run
 

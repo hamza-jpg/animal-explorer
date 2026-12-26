@@ -13,7 +13,7 @@ Animal Explorer takes a photo, decides which of ten animals it shows, looks up f
 
 | Result | Value |
 | --- | --- |
-| Test accuracy (3,534 photos, used once) | 96.5% |
+| Test accuracy (3,534 photos, scored once) | 96.5% |
 | Test macro F1 | 0.960 |
 | Retrieval hit rate on 20 hand-written questions, top-3 and top-5 | 1.00 |
 | Confidence threshold, chosen on validation | 0.84 |
